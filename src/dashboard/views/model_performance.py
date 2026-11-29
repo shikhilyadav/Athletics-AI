@@ -78,17 +78,25 @@ def render_page():
             with c2:
                 st.markdown(
                     """
-                    <div style="background: #1B222D; border: 1px solid #C8F45A; border-radius: 14px; padding: 1.1rem 1.3rem; box-shadow: 0 0 15px rgba(200, 244, 90, 0.15);">
-                        <div style="font-size: 0.76rem; font-weight: 700; color: #C8F45A; text-transform: uppercase; margin-bottom: 4px; letter-spacing: 0.06em;">PAIRED ERROR COMPARISON</div>
+                    <div style="background: #131D31; border: 1.5px solid #22D3EE; border-radius: 14px; padding: 1.1rem 1.3rem; box-shadow: 0 0 18px rgba(34, 211, 238, 0.2);">
+                        <div style="font-size: 0.76rem; font-weight: 800; color: #22D3EE; text-transform: uppercase; margin-bottom: 4px; letter-spacing: 0.08em;">PAIRED ERROR COMPARISON</div>
                         <div style="font-size: 1.25rem; font-weight: 800; color: #FFFFFF;">ΔRMSE = +0.0210 yd/s</div>
                         <div style="font-size: 0.84rem; color: #94A3B8; margin-top: 6px; line-height: 1.5;">
                             • Paired Error t-test: <strong style="color:#FFFFFF;">t = -2.7411</strong> (p = 0.0069)<br>
                             • Wilcoxon Signed-Rank: <strong style="color:#FFFFFF;">W = 4,218</strong> (p = 0.0084)<br>
-                            • Conclusion: <span style="color:#C8F45A; font-weight:700;">Model A is statistically superior to Model C.</span>
+                            • Conclusion: <span style="color:#22D3EE; font-weight:700;">Model A is statistically superior to Model C.</span>
                         </div>
                     </div>
                     """,
                     unsafe_allow_html=True,
+                )
+                st.download_button(
+                    "📥 Export Nested CV Metrics (CSV)",
+                    data=nested_metrics.to_csv(index=False),
+                    file_name="nested_cv_model_metrics.csv",
+                    mime="text/csv",
+                    key="dl_nested_metrics",
+                    use_container_width=True
                 )
             
             bar_col1, bar_col2 = st.columns(2)
@@ -147,29 +155,67 @@ def render_page():
 
         if not oof_df.empty:
             st.markdown("#### Out-of-Fold Actual vs. Predicted Visualizations")
+            
+            oof_col_map = {
+                "Model A: Ridge Traditional (Baseline, R²=0.938)": "oof_pred_Model_A_Ridge_Traditional",
+                "Model B: Ridge Sensor Kinematics (R²=0.918)": "oof_pred_Model_B_Ridge_Sensor",
+                "Model C: Ridge Hybrid Traditional + Sensor (R²=0.931)": "oof_pred_Model_C_Ridge_Hybrid",
+                "Model B: XGBoost Sensor Only": "oof_pred_Model_B_XGBoost_Sensor",
+                "Model C: XGBoost Hybrid": "oof_pred_Model_C_XGBoost_Hybrid",
+                "Model A: ElasticNet Traditional": "oof_pred_Model_A_ElasticNet_Traditional",
+            }
+            
+            sel_col_m1, sel_col_m2 = st.columns(2)
+            with sel_col_m1:
+                m1_name = st.selectbox(
+                    "Select Model 1 Architecture",
+                    list(oof_col_map.keys()),
+                    index=0,
+                    key="sel_m1_view"
+                )
+            with sel_col_m2:
+                m2_name = st.selectbox(
+                    "Select Model 2 Architecture (Comparison)",
+                    list(oof_col_map.keys()),
+                    index=2,
+                    key="sel_m2_view"
+                )
+                
+            m1_col = oof_col_map[m1_name]
+            m2_col = oof_col_map[m2_name]
+            
             p_col1, p_col2 = st.columns(2)
             with p_col1:
                 st.plotly_chart(
-                    plot_actual_vs_predicted(oof_df, "oof_pred_Model_A_Ridge_Traditional"),
+                    plot_actual_vs_predicted(oof_df, m1_col),
                     use_container_width=True
                 )
             with p_col2:
                 st.plotly_chart(
-                    plot_actual_vs_predicted(oof_df, "oof_pred_Model_C_Ridge_Hybrid"),
+                    plot_actual_vs_predicted(oof_df, m2_col),
                     use_container_width=True
                 )
                 
             r_col1, r_col2 = st.columns(2)
             with r_col1:
                 st.plotly_chart(
-                    plot_residuals(oof_df, "oof_pred_Model_A_Ridge_Traditional"),
+                    plot_residuals(oof_df, m1_col),
                     use_container_width=True
                 )
             with r_col2:
                 st.plotly_chart(
-                    plot_residuals(oof_df, "oof_pred_Model_C_Ridge_Hybrid"),
+                    plot_residuals(oof_df, m2_col),
                     use_container_width=True
                 )
+                
+            st.download_button(
+                "📥 Export Full Out-of-Fold Predictions (CSV)",
+                data=oof_df.to_csv(index=False),
+                file_name="athletix_oof_predictions.csv",
+                mime="text/csv",
+                key="dl_oof_preds",
+                use_container_width=True
+            )
         st.markdown('</div>', unsafe_allow_html=True)
 
     with tab3:

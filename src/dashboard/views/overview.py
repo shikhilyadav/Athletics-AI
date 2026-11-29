@@ -67,10 +67,6 @@ def render_page():
                     <p style="font-size: 1.05rem; color: #94A3B8; margin-top: 0; margin-bottom: 24px; line-height: 1.6; max-width: 630px;">
                         A research-driven sports intelligence platform that combines 10 Hz RFID biomechanics, motion science, and machine learning to evaluate NFL athletic performance.
                     </p>
-                    <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
-                        <div class="hero-cta-motion">Explore the Research ➔</div>
-                        <div class="hero-cta-dark">Watch Demo ▶</div>
-                    </div>
                 </div>
                 <div>
                     <div class="movement-intel-card" style="background: #0F172A; border-color: #1E293B;">
@@ -101,6 +97,19 @@ def render_page():
         """,
         unsafe_allow_html=True,
     )
+
+    # Hero Navigation Action Buttons (Functional Streamlit Routing)
+    hero_btn_col1, hero_btn_col2, _ = st.columns([1.3, 1.3, 3])
+    with hero_btn_col1:
+        if st.button("Explore Prospects ➔", key="hero_explore_btn", use_container_width=True):
+            st.session_state["nav_selection"] = "Prospect Explorer"
+            st.rerun()
+    with hero_btn_col2:
+        if st.button("Biomechanical Lab ⚡", key="hero_bio_btn", use_container_width=True):
+            st.session_state["nav_selection"] = "Biomechanical Lab"
+            st.rerun()
+
+    st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
 
     # =========================================================================
     # 2. 6-GRID KPI METRICS ROW (Design 2: Cyan & Electric Blue Highlights)
@@ -161,23 +170,20 @@ def render_page():
     col_trend, col_model, col_findings = st.columns([10, 8, 7])
     
     with col_trend:
-        # Card 1: Cohort Performance Trend
-        trend_header_html = (
-            '<div style="background: #0F172A; border: 1px solid #1E293B; border-radius: 18px 18px 0 0; padding: 1.2rem 1.4rem 0.4rem 1.4rem; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);">'
-            '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">'
-            '<div style="display: flex; align-items: center; gap: 8px;">'
-            '<span style="font-size: 1.1rem; color: #38BDF8;">📈</span>'
-            '<span style="font-size: 1.08rem; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em;">Cohort Performance Trend</span>'
-            '</div>'
-            '<div style="display: flex; background: #080C14; border: 1px solid #1E293B; border-radius: 9999px; padding: 2px;">'
-            '<span style="background: #38BDF8; color: #080C14; font-size: 0.68rem; font-weight: 800; padding: 2px 10px; border-radius: 9999px;">R²</span>'
-            '<span style="color: #64748B; font-size: 0.68rem; font-weight: 700; padding: 2px 10px;">RMSE</span>'
-            '</div>'
-            '</div>'
-            '</div>'
-        )
-        st.markdown(trend_header_html, unsafe_allow_html=True)
-        st.plotly_chart(plot_cohort_performance_trend(nested_df, "R²"), use_container_width=True, config={"displayModeBar": False})
+        # Card 1: Cohort Performance Trend with Real Metric Radio Toggle
+        t_head_col, t_toggle_col = st.columns([2.2, 1.2])
+        with t_head_col:
+            st.markdown(
+                '<div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">'
+                '<span style="font-size: 1.1rem; color: #38BDF8;">📈</span>'
+                '<span style="font-size: 1.05rem; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em;">Cohort Performance Trend</span>'
+                '</div>',
+                unsafe_allow_html=True
+            )
+        with t_toggle_col:
+            trend_metric = st.radio("Trend Metric", ["R²", "RMSE"], horizontal=True, label_visibility="collapsed", key="overview_trend_metric")
+            
+        st.plotly_chart(plot_cohort_performance_trend(nested_df, trend_metric), use_container_width=True, config={"displayModeBar": False})
 
     with col_model:
         # Card 2: Model Architecture Comparison Table (Design 2 Component)
@@ -257,7 +263,7 @@ def render_page():
     st.markdown('</div>', unsafe_allow_html=True)
 
     # =========================================================================
-    # 5. BOTTOM ROW: 3 FEATURE NAVIGATION CARDS (Next-Gen Sports Imagery)
+    # 5. BOTTOM ROW: 3 FEATURE NAVIGATION CARDS (Functional Navigation Routing)
     # =========================================================================
     f_col1, f_col2, f_col3 = st.columns(3)
     
@@ -275,11 +281,13 @@ def render_page():
                         Explore sprint curve modeling, COD turn preservation, and 3D motion kinematics.
                     </div>
                 </div>
-                <div class="feature-card-arrow-btn" style="background: #22D3EE; color: #080C14;">➔</div>
             </div>
             """,
             unsafe_allow_html=True,
         )
+        if st.button("Launch Biomechanical Lab ➔", key="nav_btn_bio", use_container_width=True):
+            st.session_state["nav_selection"] = "Biomechanical Lab"
+            st.rerun()
 
     with f_col2:
         st.markdown(
@@ -295,11 +303,13 @@ def render_page():
                         Head-to-head multi-dimensional athletic matchup evaluation across verified NFL metrics.
                     </div>
                 </div>
-                <div class="feature-card-arrow-btn" style="background: #8B5CF6; color: #FFFFFF;">➔</div>
             </div>
             """,
             unsafe_allow_html=True,
         )
+        if st.button("Launch Comparison Studio ➔", key="nav_btn_comp", use_container_width=True):
+            st.session_state["nav_selection"] = "Player Comparison"
+            st.rerun()
 
     with f_col3:
         st.markdown(
@@ -315,11 +325,13 @@ def render_page():
                         Nested cross-validation benchmarks and bootstrap uncertainty quantification.
                     </div>
                 </div>
-                <div class="feature-card-arrow-btn" style="background: #38BDF8; color: #080C14;">➔</div>
             </div>
             """,
             unsafe_allow_html=True,
         )
+        if st.button("Launch Model Performance ➔", key="nav_btn_model", use_container_width=True):
+            st.session_state["nav_selection"] = "Model Performance"
+            st.rerun()
 
     # Scientific Caution & Integrity Banner
     st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)

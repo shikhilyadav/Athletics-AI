@@ -31,19 +31,38 @@ def render_page():
         alpha_sub = alpha_df[["nfl_id", "athletic_alpha_raw", "athletic_alpha_zscore", "athletic_alpha_tier"]]
         df = df.merge(alpha_sub, on="nfl_id", how="left")
         
-    # Prospect Selector Bar
-    st.markdown('<div class="athletix-card" style="padding: 1.2rem 1.6rem;">', unsafe_allow_html=True)
-    sel_col1, sel_col2 = st.columns(2)
-    
-    # Format player labels
+    # Position Filter & Quick Reset
+    filt_col1, filt_col2 = st.columns([3, 1])
+    with filt_col1:
+        all_positions = ["All Positions"] + sorted(df["nfl_position"].dropna().unique().tolist())
+        comp_pos_filter = st.selectbox("Filter Roster by Position (Optional)", all_positions, index=0, key="comp_pos_filter")
+    with filt_col2:
+        st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
+        if st.button("↺ Reset Matchup", key="reset_comp_matchup"):
+            if "comp_p1_sel" in st.session_state:
+                del st.session_state["comp_p1_sel"]
+            if "comp_p2_sel" in st.session_state:
+                del st.session_state["comp_p2_sel"]
+            st.rerun()
+
+    # Format player labels across full dataset
     df["selector_label"] = (
         df["display_name"] + " (" + 
         df["nfl_position"].fillna("?") + " • " + 
         df["college_name"].fillna("N/A") + ")"
     )
-    all_player_labels = df.sort_values(by="display_name")["selector_label"].tolist()
     
-    # Defaults: Will Anderson Jr. vs. Lukas Van Ness (matching reference image)
+    filtered_df = df.copy()
+    if comp_pos_filter != "All Positions":
+        filtered_df = filtered_df[filtered_df["nfl_position"] == comp_pos_filter]
+
+    all_player_labels = filtered_df.sort_values(by="display_name")["selector_label"].tolist()
+    
+    if not all_player_labels:
+        st.warning("No players found for the selected position filter.")
+        return
+
+    # Defaults: Will Anderson Jr. vs. Lukas Van Ness
     default_p1_idx = 0
     default_p2_idx = min(1, len(all_player_labels) - 1)
     
@@ -56,20 +75,35 @@ def render_page():
         if "Van Ness" in lbl:
             default_p2_idx = i
             break
-            
-    sel_col1, sel_mid, sel_col2 = st.columns([10, 1, 10])
+
+    sel_col1, sel_mid, sel_col2 = st.columns([10, 2, 10])
     with sel_col1:
-        p1_label = st.selectbox("Select Athlete 1 (Baseline)", all_player_labels, index=default_p1_idx)
+        p1_label = st.selectbox(
+            "Select Athlete 1 (Cyan Baseline)",
+            all_player_labels,
+            index=default_p1_idx,
+            key="comp_p1_sel"
+        )
     with sel_mid:
-        st.markdown('<div style="text-align: center; font-size: 1.5rem; margin-top: 1.8rem; color: #C8F45A;">⇄</div>', unsafe_allow_html=True)
+        st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
+        if st.button("⇄ Swap", key="swap_athletes_btn", help="Swap Baseline and Challenger", use_container_width=True):
+            curr_p1 = st.session_state.get("comp_p1_sel", all_player_labels[default_p1_idx])
+            curr_p2 = st.session_state.get("comp_p2_sel", all_player_labels[default_p2_idx])
+            st.session_state["comp_p1_sel"] = curr_p2
+            st.session_state["comp_p2_sel"] = curr_p1
+            st.rerun()
     with sel_col2:
-        p2_label = st.selectbox("Select Athlete 2 (Challenger)", all_player_labels, index=default_p2_idx)
-    st.markdown('</div>', unsafe_allow_html=True)
+        p2_label = st.selectbox(
+            "Select Athlete 2 (Violet Challenger)",
+            all_player_labels,
+            index=default_p2_idx,
+            key="comp_p2_sel"
+        )
     
     p1 = df[df["selector_label"] == p1_label].iloc[0]
     p2 = df[df["selector_label"] == p2_label].iloc[0]
     
-    # Side-by-Side Athlete Header Cards
+    # Side-by-Side Athlete Header Cards in Design 2 Navy, Cyan, Violet
     h_col1, h_col2 = st.columns(2)
     
     with h_col1:
@@ -77,11 +111,11 @@ def render_page():
         alpha1_str = f"{p1['athletic_alpha_raw']:+.2f} yd/s" if pd.notna(p1.get('athletic_alpha_raw')) else "N/A"
         st.markdown(
             f"""
-            <div style="background: #161B22; border: 1px solid #242D38; border-radius: 18px; padding: 1.2rem 1.5rem; margin-bottom: 1.2rem; box-shadow: 0 8px 24px rgba(0,0,0,0.35);">
+            <div style="background: #0F172A; border: 1.5px solid #22D3EE; border-radius: 18px; padding: 1.2rem 1.5rem; margin-bottom: 1.2rem; box-shadow: 0 0 20px rgba(34, 211, 238, 0.18);">
                 <div style="display: flex; align-items: center; gap: 14px;">
-                    <div class="bio-avatar-circle">👤</div>
+                    <div class="bio-avatar-circle" style="border-color: #22D3EE;">👤</div>
                     <div style="flex-grow: 1;">
-                        <div style="font-size: 0.72rem; font-weight: 700; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.08em;">
+                        <div style="font-size: 0.72rem; font-weight: 800; color: #22D3EE; text-transform: uppercase; letter-spacing: 0.08em;">
                             ATHLETE 1 • {p1['nfl_position']} (BASELINE)
                         </div>
                         <div style="font-size: 1.55rem; font-weight: 800; letter-spacing: -0.03em; color: #FFFFFF;">
@@ -92,7 +126,7 @@ def render_page():
                         </div>
                     </div>
                     <div style="text-align: right;">
-                        <span class="pill-badge pill-badge-lime">40yd: {fmt_time(p1['forty'])}</span>
+                        <span class="pill-badge pill-badge-cyan">40yd: {fmt_time(p1['forty'])}</span>
                     </div>
                 </div>
             </div>
@@ -105,11 +139,11 @@ def render_page():
         alpha2_str = f"{p2['athletic_alpha_raw']:+.2f} yd/s" if pd.notna(p2.get('athletic_alpha_raw')) else "N/A"
         st.markdown(
             f"""
-            <div style="background: linear-gradient(135deg, rgba(200, 244, 90, 0.09) 0%, #161B22 100%); border: 1.5px solid #C8F45A; border-radius: 18px; padding: 1.2rem 1.5rem; margin-bottom: 1.2rem; box-shadow: 0 0 20px rgba(200, 244, 90, 0.15);">
+            <div style="background: #0F172A; border: 1.5px solid #A78BFA; border-radius: 18px; padding: 1.2rem 1.5rem; margin-bottom: 1.2rem; box-shadow: 0 0 20px rgba(167, 139, 250, 0.18);">
                 <div style="display: flex; align-items: center; gap: 14px;">
                     <div class="bio-avatar-circle" style="border-color: #A78BFA;">👤</div>
                     <div style="flex-grow: 1;">
-                        <div style="font-size: 0.72rem; font-weight: 700; color: #C8F45A; text-transform: uppercase; letter-spacing: 0.08em;">
+                        <div style="font-size: 0.72rem; font-weight: 800; color: #A78BFA; text-transform: uppercase; letter-spacing: 0.08em;">
                             ATHLETE 2 • {p2['nfl_position']} (CHALLENGER)
                         </div>
                         <div style="font-size: 1.55rem; font-weight: 800; letter-spacing: -0.03em; color: #FFFFFF;">
@@ -120,7 +154,7 @@ def render_page():
                         </div>
                     </div>
                     <div style="text-align: right;">
-                        <span class="pill-badge pill-badge-lime" style="background:#A78BFA; color:#0B0E11;">40yd: {fmt_time(p2['forty'])}</span>
+                        <span class="pill-badge pill-badge-violet">40yd: {fmt_time(p2['forty'])}</span>
                     </div>
                 </div>
             </div>
@@ -175,14 +209,14 @@ def render_page():
                 diff = v1 - v2
                 delta_str = f"{diff:+.2f}"
                 if (diff > 0 and not lower_is_better) or (diff < 0 and lower_is_better):
-                    delta_color = "#C8F45A"
+                    delta_color = "#22D3EE"
                 elif diff != 0:
                     delta_color = "#A78BFA"
             
             is_alpha = (col == "athletic_alpha_raw")
             if is_alpha:
-                row_style = "background: #C8F45A; color: #0B0E11; font-weight: 800; border-radius: 8px;"
-                cell_style = "padding: 10px 8px; color: #0B0E11; font-weight: 800;"
+                row_style = "background: rgba(34, 211, 238, 0.15); border: 1px solid #22D3EE; color: #FFFFFF; font-weight: 800; border-radius: 8px;"
+                cell_style = "padding: 10px 8px; color: #22D3EE; font-weight: 800;"
             else:
                 row_style = "border-bottom: 1px solid #1C232B;"
                 cell_style = "padding: 9px 8px;"
@@ -202,6 +236,39 @@ def render_page():
         """
         st.markdown(table_html, unsafe_allow_html=True)
         st.markdown('</div>', unsafe_allow_html=True)
+
+    # Comparative Sprint Velocity Curves Overlay (plot_sprint_curve_overlay)
+    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown('<div class="dark-card" style="background: #0F172A; border: 1px solid #1E293B; border-radius: 16px; padding: 1.2rem;">', unsafe_allow_html=True)
+    st.markdown(
+        f'<div style="font-size: 1.05rem; font-weight: 800; color: #FFFFFF; margin-bottom: 6px;">'
+        f'Comparative Sprint Velocity Trajectory Overlay: {p1["display_name"]} vs. {p2["display_name"]}'
+        f'</div>'
+        f'<div style="font-size: 0.82rem; color: #94A3B8; margin-bottom: 12px;">'
+        f'Comparing modeled mono-exponential curves: v(t) = vmax × (1 - exp(-t/τ)). Cyan = {p1["display_name"]}, Violet = {p2["display_name"]}.'
+        f'</div>',
+        unsafe_allow_html=True
+    )
+    st.plotly_chart(plot_sprint_curve_overlay(p1, p2), use_container_width=True)
+    
+    # Download Comparison Summary
+    comp_rows = []
+    for label, col, fmt_func, _ in comparison_metrics:
+        comp_rows.append({
+            "Metric": label,
+            f"Athlete 1 ({p1['display_name']})": fmt_func(p1.get(col)),
+            f"Athlete 2 ({p2['display_name']})": fmt_func(p2.get(col)),
+        })
+    comp_export_df = pd.DataFrame(comp_rows)
+    st.download_button(
+        "📥 Export Head-to-Head Comparison (CSV)",
+        data=comp_export_df.to_csv(index=False),
+        file_name=f"matchup_{p1['nfl_id']}_vs_{p2['nfl_id']}.csv",
+        mime="text/csv",
+        key="dl_comp_matchup",
+        use_container_width=True
+    )
+    st.markdown('</div>', unsafe_allow_html=True)
     
     render_scientific_banner(
         "Scientific & Normalization Methodology",

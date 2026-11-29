@@ -26,9 +26,9 @@ def render_page():
     # Prominent "What This Research Does Not Prove" Section
     st.markdown(
         """
-        <div class="athletix-card-dark">
-            <div style="font-size: 0.78rem; font-weight: 700; color: #C8F45A; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px;">
-                SCIENTIFIC BOUNDARY SPECIFICATION
+        <div class="dark-card" style="background: #0F172A; border: 1.5px solid #22D3EE; border-radius: 18px; padding: 1.4rem 1.6rem; margin-bottom: 1.5rem; box-shadow: 0 0 20px rgba(34, 211, 238, 0.15);">
+            <div style="font-size: 0.78rem; font-weight: 800; color: #22D3EE; text-transform: uppercase; letter-spacing: 0.10em; margin-bottom: 6px;">
+                SCIENTIFIC BOUNDARY SPECIFICATION //
             </div>
             <div style="font-size: 1.4rem; font-weight: 800; color: #FFFFFF; margin-bottom: 12px;">
                 ⚠️ What This Research Does Not Prove
@@ -50,7 +50,7 @@ def render_page():
     ])
 
     with tab1:
-        st.markdown('<div class="athletix-card">', unsafe_allow_html=True)
+        st.markdown('<div class="dark-card" style="background: #0F172A; border: 1px solid #1E293B; border-radius: 16px; padding: 1.2rem;">', unsafe_allow_html=True)
         st.markdown("#### 1. Official Competition Datasets (NFL Big Data Bowl 2027)")
         st.markdown("Empirically verified files discovered in `data/raw/`:")
         if not inv_df.empty:
@@ -69,10 +69,18 @@ def render_page():
                 use_container_width=True,
                 hide_index=True,
             )
+            st.download_button(
+                "📥 Export Dataset Inventory (CSV)",
+                data=inv_df.to_csv(index=False),
+                file_name="dataset_inventory.csv",
+                mime="text/csv",
+                key="dl_inv_csv",
+                use_container_width=True
+            )
         st.markdown('</div>', unsafe_allow_html=True)
 
     with tab2:
-        st.markdown('<div class="athletix-card">', unsafe_allow_html=True)
+        st.markdown('<div class="dark-card" style="background: #0F172A; border: 1px solid #1E293B; border-radius: 16px; padding: 1.2rem;">', unsafe_allow_html=True)
         st.markdown("#### 2. Cross-Validation & Bootstrap Uncertainty Methodology")
         st.markdown(
             r"""
@@ -87,7 +95,7 @@ def render_page():
         st.markdown('</div>', unsafe_allow_html=True)
 
     with tab3:
-        st.markdown('<div class="athletix-card">', unsafe_allow_html=True)
+        st.markdown('<div class="dark-card" style="background: #0F172A; border: 1px solid #1E293B; border-radius: 16px; padding: 1.2rem;">', unsafe_allow_html=True)
         st.markdown("#### 3. Multiple Testing & Benjamini-Hochberg FDR Control")
         st.markdown(
             """
@@ -116,10 +124,18 @@ def render_page():
                 hide_index=True,
             )
             st.caption("All 11 features yield q > 0.05 globally across the 149-player cohort, confirming signals are exploratory.")
+            st.download_button(
+                "📥 Export FDR Multiple-Testing Results (CSV)",
+                data=fdr_df.to_csv(index=False),
+                file_name="fdr_multiple_testing_results.csv",
+                mime="text/csv",
+                key="dl_fdr_csv",
+                use_container_width=True
+            )
         st.markdown('</div>', unsafe_allow_html=True)
 
     with tab4:
-        st.markdown('<div class="athletix-card">', unsafe_allow_html=True)
+        st.markdown('<div class="dark-card" style="background: #0F172A; border: 1px solid #1E293B; border-radius: 16px; padding: 1.2rem;">', unsafe_allow_html=True)
         st.markdown("#### 4. Cohort Construction & Lineage Lineage")
         lineage_table = {
             "Stage": [

@@ -49,23 +49,28 @@ def render_page():
         df = df.merge(game_sub, on="nfl_id", how="left")
 
     # Filter Bar Container
-    st.markdown('<div class="dark-card" style="padding: 1.2rem 1.6rem;">', unsafe_allow_html=True)
+    if st.button("↺ Reset All Filters", key="reset_prospect_filters"):
+        for k in ["prospect_search", "prospect_pos", "prospect_cohort", "prospect_draft"]:
+            if k in st.session_state:
+                del st.session_state[k]
+        st.rerun()
+
     f_col1, f_col2, f_col3, f_col4 = st.columns(4)
     
     with f_col1:
-        search_query = st.text_input("🔍 Search Name, College, or NFL ID", placeholder="e.g. Flowers, Wright, Tennessee, 55867")
+        search_query = st.text_input("🔍 Search Name, College, or NFL ID", placeholder="e.g. Flowers, Wright, Tennessee, 55867", key="prospect_search")
     with f_col2:
         pos_list = ["All Positions"] + sorted(df["nfl_position"].dropna().unique().tolist())
-        selected_pos = st.selectbox("Position", pos_list)
+        selected_pos = st.selectbox("Position", pos_list, key="prospect_pos")
     with f_col3:
         cohort_filter = st.selectbox(
             "Research Cohort Status",
-            ["All Prospects (510)", "Primary Cohort (≥50 Snaps, 149)", "Untracked in 2023 Games (354)"]
+            ["All Prospects (510)", "Primary Cohort (≥50 Snaps, 149)", "Untracked in 2023 Games (354)"],
+            key="prospect_cohort"
         )
     with f_col4:
         draft_options = ["All Draft Statuses", "Drafted (Rounds 1-7)", "Undrafted (UDFA)"]
-        selected_draft = st.selectbox("Draft Status", draft_options)
-    st.markdown('</div>', unsafe_allow_html=True)
+        selected_draft = st.selectbox("Draft Status", draft_options, key="prospect_draft")
 
     # Apply filters
     filtered_df = df.copy()
@@ -91,15 +96,24 @@ def render_page():
     elif selected_draft == "Undrafted (UDFA)":
         filtered_df = filtered_df[filtered_df["draft_round"].isna()]
 
-    st.markdown(
-        f"""
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; margin-top: 1rem;">
-            <span style="font-size: 0.85rem; font-weight: 800; color: #FFFFFF; text-transform: uppercase; letter-spacing: 0.06em;">PROSPECT ROSTER</span>
-            <span class="pill-badge pill-badge-lime">Showing {len(filtered_df)} of {len(df)} Prospects</span>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    roster_header_col1, roster_header_col2 = st.columns([2, 1])
+    with roster_header_col1:
+        st.markdown(
+            f'<div style="display: flex; align-items: center; gap: 10px; margin-top: 10px; margin-bottom: 8px;">'
+            f'<span style="font-size: 0.88rem; font-weight: 800; color: #FFFFFF; text-transform: uppercase; letter-spacing: 0.08em;">PROSPECT ROSTER</span>'
+            f'<span class="pill-badge pill-badge-cyan">Showing {len(filtered_df)} of {len(df)} Prospects</span>'
+            f'</div>',
+            unsafe_allow_html=True
+        )
+    with roster_header_col2:
+        st.download_button(
+            "📥 Export Filtered Roster (CSV)",
+            data=filtered_df.to_csv(index=False),
+            file_name="athletix_filtered_prospects.csv",
+            mime="text/csv",
+            key="download_filtered_roster",
+            use_container_width=True
+        )
 
     # Display Master Roster Table with Custom Column Formatting
     display_cols = [
@@ -166,17 +180,17 @@ def render_page():
     dossier_col1, dossier_col2, dossier_col3 = st.columns([2, 2, 2])
     with dossier_col1:
         st.markdown(f"<h2 style='color: #FFFFFF; font-weight: 900; margin: 0 0 6px 0;'>{p['display_name']}</h2>", unsafe_allow_html=True)
-        st.markdown(f"**Position:** <span style='color: #C8F45A; font-weight: 700;'>{p['nfl_position']}</span> (Combine: {p['combine_position']})", unsafe_allow_html=True)
+        st.markdown(f"**Position:** <span style='color: #22D3EE; font-weight: 700;'>{p['nfl_position']}</span> (Combine: {p['combine_position']})", unsafe_allow_html=True)
         st.markdown(f"**College:** {p['college_name']} ({p.get('college_conference', 'N/A')})")
         pick_str = f"Round {int(p['draft_round'])}, Pick #{int(p['draft_overall_pick'])}" if pd.notna(p['draft_round']) else "Undrafted Free Agent (UDFA)"
         st.markdown(f"**Draft Selection:** {pick_str}")
         
     with dossier_col2:
         st.markdown("<h4 style='color: #FFFFFF;'>Physical Measurements</h4>", unsafe_allow_html=True)
-        st.markdown(f"**Height:** {p['combine_height']} inches")
-        st.markdown(f"**Weight:** {fmt_weight_lbs(p['combine_weight'])}")
-        st.markdown(f"**Arm Length:** {fmt_dist_in(p['arm_length'])}")
-        st.markdown(f"**Hand Size:** {fmt_dist_in(p['hand_size'])}")
+        st.markdown(f"**Height:** {fmt_dist_in(p.get('combine_height'))}")
+        st.markdown(f"**Weight:** {fmt_weight_lbs(p.get('combine_weight'))}")
+        st.markdown(f"**Arm Length:** {fmt_dist_in(p.get('arm_length'))}")
+        st.markdown(f"**Hand Size:** {fmt_dist_in(p.get('hand_size'))}")
 
     with dossier_col3:
         st.markdown("<h4 style='color: #FFFFFF;'>NFL Tracking & Opportunity</h4>", unsafe_allow_html=True)
@@ -187,7 +201,7 @@ def render_page():
         st.markdown(f"**Primary Cohort Status:** {'✅ Eligible (≥50 Snaps)' if p['is_eligible_50_snaps'] else '❌ Ineligible (<50 Snaps)'}")
         if pd.notna(p.get("athletic_alpha_raw")):
             alpha_val = p["athletic_alpha_raw"]
-            st.markdown(f"**Athletic Alpha:** <span style='font-size:1.15rem; font-weight:800; color:#0B0E11; background:#C8F45A; padding:2px 8px; border-radius:6px;'>{alpha_val:+.2f} yd/s</span>", unsafe_allow_html=True)
+            st.markdown(f"**Athletic Alpha:** <span style='font-size:1.15rem; font-weight:800; color:#080C14; background:#22D3EE; padding:2px 8px; border-radius:6px;'>{alpha_val:+.2f} yd/s</span>", unsafe_allow_html=True)
             st.caption(f"Tier: {p.get('athletic_alpha_tier', 'N/A')}")
         else:
             st.markdown("**Athletic Alpha:** *Unavailable (Outside Primary Cohort)*")
@@ -197,34 +211,34 @@ def render_page():
     pillar1, pillar2, pillar3 = st.columns(3)
 
     with pillar1:
-        st.markdown("<h5 style='color: #C8F45A;'>1. Traditional Combine Drills</h5>", unsafe_allow_html=True)
-        st.markdown(f"- **40-Yard Dash:** {fmt_time(p['forty'])}")
-        st.markdown(f"- **10-Yard Split:** {fmt_time(p['ten_yd_split'])}")
-        st.markdown(f"- **Vertical Jump:** {fmt_dist_in(p['vertical'])}")
-        st.markdown(f"- **Broad Jump:** {fmt_dist_in(p['broad_jump'])}")
-        st.markdown(f"- **3-Cone Drill:** {fmt_time(p['three_cone'])}")
-        st.markdown(f"- **20-Yard Shuttle:** {fmt_time(p['short_shuttle'])}")
-        st.markdown(f"- **Bench Press:** {int(p['bench_reps']) if pd.notna(p['bench_reps']) else 'N/A'} reps")
+        st.markdown("<h5 style='color: #22D3EE;'>1. Traditional Combine Drills</h5>", unsafe_allow_html=True)
+        st.markdown(f"- **40-Yard Dash:** {fmt_time(p.get('forty'))}")
+        st.markdown(f"- **10-Yard Split:** {fmt_time(p.get('ten_yd_split'))}")
+        st.markdown(f"- **Vertical Jump:** {fmt_dist_in(p.get('vertical'))}")
+        st.markdown(f"- **Broad Jump:** {fmt_dist_in(p.get('broad_jump'))}")
+        st.markdown(f"- **3-Cone Drill:** {fmt_time(p.get('three_cone'))}")
+        st.markdown(f"- **20-Yard Shuttle:** {fmt_time(p.get('short_shuttle'))}")
+        st.markdown(f"- **Bench Press:** {int(p['bench_reps']) if pd.notna(p.get('bench_reps')) else 'N/A'} reps")
 
     with pillar2:
-        st.markdown("<h5 style='color: #C8F45A;'>2. Sensor Kinematics & COD</h5>", unsafe_allow_html=True)
-        st.markdown(f"- **Max Sensor Speed:** {fmt_speed(p['combine_max_speed'])}")
-        st.markdown(f"- **Mean Sensor Speed:** {fmt_speed(p['combine_mean_speed'])}")
-        st.markdown(f"- **Max Acceleration:** {fmt_accel(p['combine_max_accel'])}")
-        st.markdown(f"- **Mean Positive Jerk:** {p['combine_mean_pos_jerk']:.2f} yd/s³" if pd.notna(p['combine_mean_pos_jerk']) else "- **Mean Positive Jerk:** N/A")
-        st.markdown(f"- **COD Apex Speed:** {fmt_speed(p['combine_mean_cod_apex_speed'])}")
-        st.markdown(f"- **Speed Preservation Ratio:** {fmt_ratio(p['combine_mean_speed_preservation_ratio'])}")
-        st.markdown(f"- **Peak Angular Velocity:** {p['combine_peak_angular_velocity']:.1f}°/s" if pd.notna(p['combine_peak_angular_velocity']) else "- **Peak Angular Velocity:** N/A")
+        st.markdown("<h5 style='color: #38BDF8;'>2. Sensor Kinematics & COD</h5>", unsafe_allow_html=True)
+        st.markdown(f"- **Max Sensor Speed:** {fmt_speed(p.get('combine_max_speed'))}")
+        st.markdown(f"- **Mean Sensor Speed:** {fmt_speed(p.get('combine_mean_speed'))}")
+        st.markdown(f"- **Max Acceleration:** {fmt_accel(p.get('combine_max_accel'))}")
+        st.markdown(f"- **Mean Positive Jerk:** {p['combine_mean_pos_jerk']:.2f} yd/s³" if pd.notna(p.get('combine_mean_pos_jerk')) else "- **Mean Positive Jerk:** N/A")
+        st.markdown(f"- **COD Apex Speed:** {fmt_speed(p.get('combine_mean_cod_apex_speed'))}")
+        st.markdown(f"- **Speed Preservation Ratio:** {fmt_ratio(p.get('combine_mean_speed_preservation_ratio'))}")
+        st.markdown(f"- **Peak Angular Velocity:** {p['combine_peak_angular_velocity']:.1f}°/s" if pd.notna(p.get('combine_peak_angular_velocity')) else "- **Peak Angular Velocity:** N/A")
 
     with pillar3:
-        st.markdown("<h5 style='color: #C8F45A;'>3. Regular-Season Tracking (2023)</h5>", unsafe_allow_html=True)
-        st.markdown(f"- **Game 95th Pct Speed:** {fmt_speed(p['game_speed_p95'])}")
-        st.markdown(f"- **Game 99th Pct Speed:** {fmt_speed(p['game_speed_p99'])}")
-        st.markdown(f"- **Game Max Speed:** {fmt_speed(p['game_speed_max'])}")
-        st.markdown(f"- **High-Speed Running %:** {fmt_pct(p['high_speed_running_fraction'])}")
-        st.markdown(f"- **Sprint Curve Tau (τ):** {fmt_time(p['forty_curve_tau'])}")
-        st.markdown(f"- **Sprint Curve Asymptotic Vmax:** {fmt_speed(p['forty_curve_vmax'])}")
-        st.markdown(f"- **Sprint Curve Fit Quality R²:** {p['forty_curve_r2']:.4f}" if pd.notna(p['forty_curve_r2']) else "- **Sprint Curve Fit:** Not Fitted")
+        st.markdown("<h5 style='color: #A78BFA;'>3. Regular-Season Tracking (2023)</h5>", unsafe_allow_html=True)
+        st.markdown(f"- **Game 95th Pct Speed:** {fmt_speed(p.get('game_speed_p95'))}")
+        st.markdown(f"- **Game 99th Pct Speed:** {fmt_speed(p.get('game_speed_p99'))}")
+        st.markdown(f"- **Game Max Speed:** {fmt_speed(p.get('game_speed_max'))}")
+        st.markdown(f"- **High-Speed Running %:** {fmt_pct(p.get('high_speed_running_fraction'))}")
+        st.markdown(f"- **Sprint Curve Tau (τ):** {fmt_time(p.get('forty_curve_tau'))}")
+        st.markdown(f"- **Sprint Curve Asymptotic Vmax:** {fmt_speed(p.get('forty_curve_vmax'))}")
+        st.markdown(f"- **Sprint Curve Fit Quality R²:** {p['forty_curve_r2']:.4f}" if pd.notna(p.get('forty_curve_r2')) else "- **Sprint Curve Fit:** Not Fitted")
 
     st.markdown('</div>', unsafe_allow_html=True)
     

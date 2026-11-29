@@ -37,20 +37,33 @@ st.set_page_config(
 inject_custom_css()
 
 # Sidebar: Branding, 7-Page Navigation, Stadium Telemetry
+PAGES = [
+    "Research Overview",
+    "Prospect Explorer",
+    "Model Performance",
+    "Athletic Alpha",
+    "Biomechanical Lab",
+    "Player Comparison",
+    "Research Methodology",
+]
+
+if "nav_selection" not in st.session_state or st.session_state["nav_selection"] not in PAGES:
+    st.session_state["nav_selection"] = "Research Overview"
+
 with st.sidebar:
-    # Stylized Neon Lime Logo & Brand Title
+    # Stylized Neon Lime / Cyan Logo & Brand Title
     st.markdown(
         """
         <div style="padding: 0.6rem 0.4rem 1.4rem 0.4rem;">
             <div style="display: flex; align-items: center; gap: 12px;">
-                <div style="width: 36px; height: 36px; border-radius: 10px; background: #C8F45A; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.35rem; color: #0B0E11; box-shadow: 0 0 14px rgba(200, 244, 90, 0.45);">
+                <div style="width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.35rem; color: #FFFFFF; box-shadow: 0 0 16px rgba(34, 211, 238, 0.4);">
                     A
                 </div>
                 <div>
                     <div style="font-size: 1.25rem; font-weight: 900; color: #FFFFFF; letter-spacing: -0.03em; line-height: 1;">
                         ATHLETIX AI
                     </div>
-                    <div style="font-size: 0.68rem; font-weight: 700; color: #8B949E; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 3px;">
+                    <div style="font-size: 0.68rem; font-weight: 700; color: #22D3EE; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 3px;">
                         NFL Movement Intelligence
                     </div>
                 </div>
@@ -63,16 +76,8 @@ with st.sidebar:
     # 7 Core Navigation Destinations Matching Reference
     page_selection = st.radio(
         "Navigation",
-        [
-            "Research Overview",
-            "Prospect Explorer",
-            "Model Performance",
-            "Athletic Alpha",
-            "Biomechanical Lab",
-            "Player Comparison",
-            "Research Methodology",
-        ],
-        index=0,
+        PAGES,
+        key="nav_selection",
         format_func=lambda p: {
             "Research Overview": "🏠  Research Overview",
             "Prospect Explorer": "🔍  Prospect Explorer",
@@ -85,12 +90,12 @@ with st.sidebar:
         label_visibility="collapsed",
     )
 
-    st.markdown("<div style='height: 120px;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height: 80px;'></div>", unsafe_allow_html=True)
     
     # Sidebar Bottom: Stadium Backdrop & Official Platform Telemetry
     st.markdown(
         """
-        <div style="position: relative; border-radius: 16px; padding: 1.2rem 1rem; background: linear-gradient(180deg, rgba(22, 27, 34, 0.4) 0%, rgba(11, 14, 17, 0.95) 100%), radial-gradient(circle at top, rgba(200,244,90,0.12) 0%, transparent 70%); border: 1px solid #1E2631; overflow: hidden;">
+        <div style="position: relative; border-radius: 16px; padding: 1.2rem 1rem; background: #0F172A; border: 1px solid #1E293B; overflow: hidden;">
             <div style="display: flex; justify-content: space-between; align-items: flex-end;">
                 <div>
                     <div style="display: flex; align-items: center; gap: 8px;">
@@ -99,17 +104,17 @@ with st.sidebar:
                             <div style="font-size: 0.72rem; font-weight: 800; color: #FFFFFF; text-transform: uppercase; letter-spacing: 0.08em;">
                                 NFL Analytics
                             </div>
-                            <div style="font-size: 0.64rem; color: #8B949E; line-height: 1.2;">
+                            <div style="font-size: 0.64rem; color: #94A3B8; line-height: 1.2;">
                                 Sports Science Suite
                             </div>
                         </div>
                     </div>
                 </div>
-                <div style="font-family: monospace; font-size: 1.1rem; font-weight: 900; color: #C8F45A; letter-spacing: -1px; text-shadow: 0 0 8px rgba(200,244,90,0.6);">
+                <div style="font-family: monospace; font-size: 1.1rem; font-weight: 900; color: #22D3EE; letter-spacing: -1px; text-shadow: 0 0 8px rgba(34, 211, 238, 0.6);">
                     ///
                 </div>
             </div>
-            <div style="margin-top: 10px; font-size: 0.68rem; color: #64748B; border-top: 1px solid #1E2631; padding-top: 8px;">
+            <div style="margin-top: 10px; font-size: 0.68rem; color: #64748B; border-top: 1px solid #1E293B; padding-top: 8px;">
                 10 Hz RFID Feeds • Big Data Bowl 2027
             </div>
         </div>

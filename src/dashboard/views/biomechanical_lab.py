@@ -300,7 +300,18 @@ def render_page():
         
         # Verified Individual Drill Trials Table
         if not p_trials.empty:
-            st.markdown(f"#### Verified Individual Drill Trials ({len(p_trials)} Tracked Trials)")
+            t_col1, t_col2 = st.columns([3, 1])
+            with t_col1:
+                st.markdown(f"#### Verified Individual Drill Trials ({len(p_trials)} Tracked Trials)")
+            with t_col2:
+                st.download_button(
+                    "📥 Export COD Trials (CSV)",
+                    data=p_trials.to_csv(index=False),
+                    file_name=f"cod_trials_{selected_nfl_id}.csv",
+                    mime="text/csv",
+                    key=f"dl_cod_{selected_nfl_id}",
+                    use_container_width=True
+                )
             st.dataframe(
                 p_trials[[
                     "drill_name", "attempt", "num_detected_turns",
@@ -393,7 +404,18 @@ def render_page():
         # Individual Drill Kinematics Trials from combine_kinematic_features
         p_kin_trials = kinematics_df[kinematics_df["nfl_id"] == accel_nfl_id].copy()
         if not p_kin_trials.empty:
-            st.markdown(f"#### Verified Acceleration & Deceleration Drill Trials ({len(p_kin_trials)} Trials Tracked)")
+            ak_col1, ak_col2 = st.columns([3, 1])
+            with ak_col1:
+                st.markdown(f"#### Verified Acceleration & Deceleration Drill Trials ({len(p_kin_trials)} Trials Tracked)")
+            with ak_col2:
+                st.download_button(
+                    "📥 Export Acceleration Trials (CSV)",
+                    data=p_kin_trials.to_csv(index=False),
+                    file_name=f"acceleration_trials_{accel_nfl_id}.csv",
+                    mime="text/csv",
+                    key=f"dl_accel_{accel_nfl_id}",
+                    use_container_width=True
+                )
             st.dataframe(
                 p_kin_trials[[
                     "drill_name", "attempt", "a_init", "a_max", "a_var",
@@ -624,22 +646,23 @@ def render_page():
             )
             st.plotly_chart(fig_3d, use_container_width=True, config={"displayModeBar": False})
             
-            # Interactive Video/Playback Controls Bar
-            playback_bar_html = (
-                '<div style="display: flex; align-items: center; justify-content: space-between; background: #131D31; border: 1px solid #1E293B; border-radius: 12px; padding: 8px 18px; margin-top: -10px;">'
-                '<div style="display: flex; align-items: center; gap: 14px;">'
-                '<span style="color: #22D3EE; font-size: 1.1rem; cursor: pointer;">▶</span>'
-                '<span style="font-size: 0.82rem; font-family: \'JetBrains Mono\', monospace; color: #94A3B8;">0:00 / 0:05</span>'
-                '</div>'
-                '<div style="flex-grow: 1; margin: 0 20px;">'
-                '<div style="height: 4px; background: #1E293B; border-radius: 9999px; position: relative;">'
-                '<div style="width: 32%; height: 100%; background: #22D3EE; border-radius: 9999px;"></div>'
-                '</div>'
-                '</div>'
-                '<div style="display: flex; align-items: center; gap: 14px;">'
-                '<span style="font-size: 0.78rem; font-weight: 700; color: #94A3B8; background: #0F172A; padding: 2px 8px; border-radius: 6px; border: 1px solid #1E293B;">1.0x ▾</span>'
-                '<span style="color: #94A3B8; font-size: 1.05rem; cursor: pointer;">⛶</span>'
-                '</div>'
-                '</div>'
-            )
-            st.markdown(playback_bar_html, unsafe_allow_html=True)
+            # Interactive Kinematic Scrub & Playback Controls
+            scrub_col1, scrub_col2 = st.columns([4, 1])
+            with scrub_col1:
+                frame_sec = st.slider(
+                    "Scrub Kinematic Timeline (seconds)",
+                    min_value=0.0,
+                    max_value=5.0,
+                    value=1.6,
+                    step=0.1,
+                    format="%.1fs",
+                    key="bio_timeline_slider"
+                )
+            with scrub_col2:
+                playback_spd = st.selectbox(
+                    "Speed",
+                    ["0.5x", "1.0x", "1.5x", "2.0x"],
+                    index=1,
+                    key="bio_playback_spd"
+                )
+            st.caption(f"⚡ 10 Hz RFID Inverse Kinematics • Frame Time: {frame_sec:.1f}s / 5.0s • Rate: {playback_spd} • 14 Degrees of Freedom Active")

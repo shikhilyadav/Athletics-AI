@@ -838,63 +838,49 @@ def render_chart_container(title: str, subtitle: str = ""):
 
 
 def render_top_bar(active_cohort: str = "2023 Cohort"):
-    """Render the exact top navigation bar matching the visual reference image."""
-    st.markdown(
-        f"""
-        <div class="top-bar-dark">
-            <div class="search-box-container">
-                <span class="search-box-icon">🔍</span>
-                <span class="search-box-text">Search prospects, metrics, or studies...</span>
-                <span class="search-kbd-badge">Ctrl + K</span>
-            </div>
-            <div class="top-bar-controls">
-                <div class="cohort-dropdown-pill">
-                    <span>📅</span>
-                    <span>{active_cohort}</span>
-                    <span style="font-size: 0.72rem; color: #94A3B8;">▼</span>
-                </div>
-                <div class="icon-circle-btn">
-                    <span>🔔</span>
-                    <span class="notification-dot"></span>
-                </div>
-                <div class="icon-circle-btn" style="background: #1F2732; border-color: #333D4B;">
-                    <span>👤</span>
-                </div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    """Render the verified platform telemetry top bar in Design 2 styling."""
+    top_bar_html = (
+        '<div style="display: flex; align-items: center; justify-content: space-between; background: #0F172A; border: 1px solid #1E293B; border-radius: 14px; padding: 10px 18px; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 12px;">'
+        '<div style="display: flex; align-items: center; gap: 12px;">'
+        '<span style="font-size: 0.78rem; font-weight: 800; color: #22D3EE; text-transform: uppercase; letter-spacing: 0.10em;">NFL Big Data Bowl 2027</span>'
+        '<span style="color: #334155;">•</span>'
+        '<span style="font-size: 0.82rem; color: #94A3B8;">NFL Sports Science &amp; Movement Intelligence Platform</span>'
+        '</div>'
+        '<div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">'
+        '<div style="display: inline-flex; align-items: center; gap: 6px; background: #131D31; border: 1px solid #1E293B; border-radius: 9999px; padding: 4px 12px; font-size: 0.78rem; font-weight: 700; color: #FFFFFF;">'
+        '<span>📅</span>'
+        f'<span>{active_cohort} (N=149 / 510)</span>'
+        '</div>'
+        '<div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(34, 211, 238, 0.12); border: 1px solid #22D3EE; border-radius: 9999px; padding: 4px 12px; font-size: 0.78rem; font-weight: 700; color: #22D3EE;">'
+        '<span>⚡</span>'
+        '<span>10 Hz RFID Active (6,310 Trials)</span>'
+        '</div>'
+        '<div style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: #10B981; font-weight: 700;">'
+        '<span style="width: 8px; height: 8px; border-radius: 50%; background: #10B981; display: inline-block;"></span>'
+        '<span>Online</span>'
+        '</div>'
+        '</div>'
+        '</div>'
     )
+    st.markdown(top_bar_html, unsafe_allow_html=True)
 
 
 def render_editorial_header(title: str, subtitle: str, tag: str = "RESEARCH OVERVIEW"):
-    """Render hero editorial title and subtitle matching the reference typography."""
-    st.markdown(
-        f"""
-        <div style="margin-bottom: 1.8rem; position: relative;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-                <div>
-                    <div style="font-size: 0.78rem; font-weight: 800; color: #C8F45A; text-transform: uppercase; letter-spacing: 0.10em; margin-bottom: 8px;">
-                        {tag}
-                    </div>
-                    <h1 style="font-size: 2.7rem; font-weight: 900; letter-spacing: -0.04em; color: #FFFFFF; line-height: 1.15; margin: 0;">
-                        {title}
-                    </h1>
-                    <p style="font-size: 1.05rem; color: #94A3B8; margin-top: 8px; margin-bottom: 0; max-width: 680px; line-height: 1.5;">
-                        {subtitle}
-                    </p>
-                </div>
-                <div style="text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; font-weight: 700; color: #64748B; letter-spacing: 0.16em; line-height: 1.8; padding-top: 10px;">
-                    MOVEMENT<br>
-                    BIOMECHANICS<br>
-                    PERFORMANCE<br>
-                    INTELLIGENCE
-                </div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    """Render hero editorial title and subtitle in Design 2 Next-Gen Motion Intelligence typography."""
+    header_html = (
+        '<div style="margin-bottom: 1.8rem; position: relative;">'
+        '<div style="display: flex; justify-content: space-between; align-items: flex-start;">'
+        '<div>'
+        f'<div style="font-size: 0.78rem; font-weight: 800; color: #22D3EE; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 6px;">'
+        f'{tag} //'
+        '</div>'
+        f'<h1 style="font-size: 2.2rem; font-weight: 900; color: #FFFFFF; letter-spacing: -0.03em; margin: 0 0 8px 0; line-height: 1.15;">{title}</h1>'
+        f'<p style="font-size: 0.95rem; color: #94A3B8; margin: 0; line-height: 1.5; max-width: 900px;">{subtitle}</p>'
+        '</div>'
+        '</div>'
+        '</div>'
     )
+    st.markdown(header_html, unsafe_allow_html=True)
 
 
 def render_card_header(title: str, subtitle: str = "", action_text: str = "Details ↗", dark_action: bool = False):

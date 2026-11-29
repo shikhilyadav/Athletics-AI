@@ -68,7 +68,24 @@ def render_page():
         st.markdown('</div>', unsafe_allow_html=True)
 
     # Filters Bar
-    st.markdown('<div class="athletix-card" style="padding: 1.2rem 1.6rem;">', unsafe_allow_html=True)
+    act_col1, act_col2 = st.columns([1, 2])
+    with act_col1:
+        if st.button("↺ Reset Alpha Filters", key="reset_alpha_filters"):
+            for k in ["alpha_search", "alpha_pos", "alpha_tier"]:
+                if k in st.session_state:
+                    del st.session_state[k]
+            st.rerun()
+    with act_col2:
+        st.download_button(
+            "📥 Export Athletic Alpha Residuals (CSV)",
+            data=alpha_df.to_csv(index=False),
+            file_name="athletix_athletic_alpha_residuals.csv",
+            mime="text/csv",
+            key="dl_alpha_csv",
+            use_container_width=True
+        )
+
+    st.markdown('<div class="dark-card" style="padding: 1.2rem 1.6rem; background: #0F172A; border: 1px solid #1E293B; border-radius: 16px; margin-bottom: 1.2rem;">', unsafe_allow_html=True)
     st.markdown("#### Filter Athletic Alpha Leaderboards")
     f_col1, f_col2, f_col3 = st.columns(3)
     with f_col1:
@@ -93,16 +110,32 @@ def render_page():
     if selected_tier != "All Tiers":
         filtered_alpha = filtered_alpha[filtered_alpha["athletic_alpha_tier"] == selected_tier]
 
+    # Individual Prospect Residual Inspector
+    with st.expander("🔍 Deep-Dive Prospect Residual Inspector (N=149 Primary Cohort)", expanded=False):
+        alpha_players = sorted(alpha_df["display_name"].tolist())
+        sel_alpha_p = st.selectbox("Select Athlete for Residual Decomposition", alpha_players, index=0, key="alpha_p_inspect")
+        p_alpha = alpha_df[alpha_df["display_name"] == sel_alpha_p].iloc[0]
+        
+        ap_c1, ap_c2, ap_c3, ap_c4 = st.columns(4)
+        with ap_c1:
+            st.metric("Observed Game Speed (P95)", f"{p_alpha['actual_game_speed_p95']:.2f} yd/s")
+        with ap_c2:
+            st.metric("Model A Expected Speed", f"{p_alpha['expected_traditional_game_speed_p95']:.2f} yd/s")
+        with ap_c3:
+            st.metric("Athletic Alpha (Residual)", f"{p_alpha['athletic_alpha_raw']:+.2f} yd/s", delta=f"{p_alpha['athletic_alpha_raw']:+.2f} yd/s")
+        with ap_c4:
+            st.metric("Standardized Z-Score", f"Z = {p_alpha['athletic_alpha_zscore']:+.2f}", help=f"Tier: {p_alpha['athletic_alpha_tier']}")
+
     # Two-Column Leaderboards
     lead_col1, lead_col2 = st.columns(2)
 
     with lead_col1:
-        st.markdown('<div class="athletix-card">', unsafe_allow_html=True)
+        st.markdown('<div class="dark-card" style="background: #0F172A; border: 1px solid #1E293B; border-radius: 16px; padding: 1.2rem;">', unsafe_allow_html=True)
         st.markdown(
             """
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem;">
-                <span style="font-weight: 800; font-size: 1.05rem;">Top Positive Residuals (Actual > Predicted)</span>
-                <span class="pill-badge pill-badge-lime">OVERPERFORMERS</span>
+                <span style="font-weight: 800; font-size: 1.05rem; color: #FFFFFF;">Top Positive Residuals (Actual > Predicted)</span>
+                <span class="pill-badge pill-badge-cyan">OVERPERFORMERS</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -133,12 +166,12 @@ def render_page():
         st.markdown('</div>', unsafe_allow_html=True)
 
     with lead_col2:
-        st.markdown('<div class="athletix-card">', unsafe_allow_html=True)
+        st.markdown('<div class="dark-card" style="background: #0F172A; border: 1px solid #1E293B; border-radius: 16px; padding: 1.2rem;">', unsafe_allow_html=True)
         st.markdown(
             """
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem;">
-                <span style="font-weight: 800; font-size: 1.05rem;">Top Negative Residuals (Actual < Predicted)</span>
-                <span class="pill-badge pill-badge-dark">UNDERPERFORMERS</span>
+                <span style="font-weight: 800; font-size: 1.05rem; color: #FFFFFF;">Top Negative Residuals (Actual < Predicted)</span>
+                <span class="pill-badge pill-badge-violet">UNDERPERFORMERS</span>
             </div>
             """,
             unsafe_allow_html=True,
