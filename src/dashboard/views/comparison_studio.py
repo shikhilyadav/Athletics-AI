@@ -76,6 +76,12 @@ def render_page():
             default_p2_idx = i
             break
 
+    def _swap_athletes(default_p1: str, default_p2: str):
+        curr_p1 = st.session_state.get("comp_p1_sel", default_p1)
+        curr_p2 = st.session_state.get("comp_p2_sel", default_p2)
+        st.session_state["comp_p1_sel"] = curr_p2
+        st.session_state["comp_p2_sel"] = curr_p1
+
     sel_col1, sel_mid, sel_col2 = st.columns([10, 2, 10])
     with sel_col1:
         p1_label = st.selectbox(
@@ -86,12 +92,14 @@ def render_page():
         )
     with sel_mid:
         st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
-        if st.button("⇄ Swap", key="swap_athletes_btn", help="Swap Baseline and Challenger", use_container_width=True):
-            curr_p1 = st.session_state.get("comp_p1_sel", all_player_labels[default_p1_idx])
-            curr_p2 = st.session_state.get("comp_p2_sel", all_player_labels[default_p2_idx])
-            st.session_state["comp_p1_sel"] = curr_p2
-            st.session_state["comp_p2_sel"] = curr_p1
-            st.rerun()
+        st.button(
+            "⇄ Swap",
+            key="swap_athletes_btn",
+            help="Swap Baseline and Challenger",
+            use_container_width=True,
+            on_click=_swap_athletes,
+            args=(all_player_labels[default_p1_idx], all_player_labels[default_p2_idx]),
+        )
     with sel_col2:
         p2_label = st.selectbox(
             "Select Athlete 2 (Violet Challenger)",
