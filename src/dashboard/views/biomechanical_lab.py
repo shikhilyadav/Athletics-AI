@@ -86,6 +86,63 @@ def render_page():
         "Do not describe acceleration magnitude <code>√(ax² + ay²)</code> as signed braking deceleration.",
     )
 
+    # Interactive Combine Drill-Trial Explorer (Triggered via Drill Trials KPI Card or Manual Expand)
+    focus_drills = bool(st.session_state.get("bio_focus_drills", False))
+    with st.expander(f"🏋️ Verified Combine Drill Trials Explorer ({len(kinematics_df):,} Tracked Trials)", expanded=focus_drills):
+        if kinematics_df.empty or master_df.empty:
+            st.warning("Combine kinematic trial dataset is currently unavailable.")
+        else:
+            if focus_drills:
+                if st.button("✕ Dismiss Drill Trials Focus", key="dismiss_bio_drills_btn"):
+                    st.session_state["bio_focus_drills"] = False
+                    st.rerun()
+
+            name_map = master_df[["nfl_id", "display_name", "nfl_position"]].drop_duplicates()
+            trials_merged = kinematics_df.merge(name_map, on="nfl_id", how="left")
+            if not cod_df.empty:
+                cod_cols = cod_df[["nfl_id", "event_id", "num_detected_turns", "mean_apex_speed", "mean_speed_preservation_ratio"]]
+                trials_merged = trials_merged.merge(cod_cols, on=["nfl_id", "event_id"], how="left")
+
+            d_col1, d_col2 = st.columns(2)
+            with d_col1:
+                drill_types = ["All Drill Types"] + sorted(trials_merged["drill_type"].dropna().unique().tolist())
+                sel_drill_type = st.selectbox("Filter by Drill Category", drill_types, key="bio_drill_type_filter")
+            with d_col2:
+                prospect_choices = ["All Prospects (510)"] + sorted(trials_merged["display_name"].dropna().unique().tolist())
+                sel_drill_prospect = st.selectbox("Filter by Prospect", prospect_choices, key="bio_drill_prospect_filter")
+
+            filtered_trials = trials_merged.copy()
+            if sel_drill_type != "All Drill Types":
+                filtered_trials = filtered_trials[filtered_trials["drill_type"] == sel_drill_type]
+            if sel_drill_prospect != "All Prospects (510)":
+                filtered_trials = filtered_trials[filtered_trials["display_name"] == sel_drill_prospect]
+
+            st.caption(f"Showing **{len(filtered_trials):,}** of **{len(trials_merged):,}** verified Combine drill trials across **{filtered_trials['nfl_id'].nunique()}** prospects.")
+
+            show_cols = [
+                "display_name", "nfl_position", "drill_type", "drill_name", "attempt",
+                "v_max", "v_mean", "a_max", "mean_apex_speed", "mean_speed_preservation_ratio", "curve_r2"
+            ]
+            available_cols = [c for c in show_cols if c in filtered_trials.columns]
+            st.dataframe(
+                filtered_trials[available_cols].rename(columns={
+                    "display_name": "Prospect",
+                    "nfl_position": "Pos",
+                    "drill_type": "Drill Type",
+                    "drill_name": "Drill Name",
+                    "attempt": "Attempt",
+                    "v_max": "Max Speed (yd/s)",
+                    "v_mean": "Mean Speed (yd/s)",
+                    "a_max": "Peak Accel (yd/s²)",
+                    "mean_apex_speed": "COD Apex (yd/s)",
+                    "mean_speed_preservation_ratio": "Speed Pres Ratio",
+                    "curve_r2": "Sprint Fit R²",
+                }),
+                width="stretch",
+                height=300,
+                hide_index=True,
+            )
+
     # Four Core Navigation Tabs + 3D Motion Reconstruction
     tab1, tab2, tab3, tab4, tab5 = st.tabs([
         "Sprint Intelligence",
@@ -184,7 +241,7 @@ def render_page():
             st.markdown(dossier_html, unsafe_allow_html=True)
             
         with bio_col2:
-            st.plotly_chart(plot_sprint_velocity_interactive(p_row), use_container_width=True, config={"displayModeBar": False})
+            st.plotly_chart(plot_sprint_velocity_interactive(p_row), width="stretch", config={"displayModeBar": False})
 
         # Explicit Scientific Callout on Asymptotic Vmax vs Observed Speed
         vmax_note_html = (
@@ -218,7 +275,7 @@ def render_page():
         # Fit Quality Distribution and Technical Explanation
         col_dist1, col_dist2 = st.columns([3, 2])
         with col_dist1:
-            st.plotly_chart(plot_sprint_curve_distribution(master_df), use_container_width=True, config={"displayModeBar": False})
+            st.plotly_chart(plot_sprint_curve_distribution(master_df), width="stretch", config={"displayModeBar": False})
         with col_dist2:
             method_box_html = (
                 '<div style="background: #131D31; border-radius: 16px; padding: 1.2rem; border: 1px solid #1E293B; font-size: 0.82rem; color: #94A3B8; line-height: 1.6;">'
@@ -289,12 +346,12 @@ def render_page():
         st.markdown("<br>", unsafe_allow_html=True)
         
         # INTERACTIVE CHART COMPARING ENTRY, APEX AND EXIT SPEEDS (Explicit Requirement)
-        st.plotly_chart(plot_cod_velocity_transitions(p_trials, selected_cod_name), use_container_width=True, config={"displayModeBar": False})
+        st.plotly_chart(plot_cod_velocity_transitions(p_trials, selected_cod_name), width="stretch", config={"displayModeBar": False})
         
         st.markdown("<br>", unsafe_allow_html=True)
         
         # COD Macro Scatter Map
-        st.plotly_chart(plot_cod_interactive_scatter(cod_df, highlight_nfl_id=selected_nfl_id), use_container_width=True, config={"displayModeBar": False})
+        st.plotly_chart(plot_cod_interactive_scatter(cod_df, highlight_nfl_id=selected_nfl_id), width="stretch", config={"displayModeBar": False})
         
         st.markdown("<br>", unsafe_allow_html=True)
         
@@ -310,7 +367,7 @@ def render_page():
                     file_name=f"cod_trials_{selected_nfl_id}.csv",
                     mime="text/csv",
                     key=f"dl_cod_{selected_nfl_id}",
-                    use_container_width=True
+                    width="stretch"
                 )
             st.dataframe(
                 p_trials[[
@@ -333,7 +390,7 @@ def render_page():
                     "Speed Preservation Ratio": "{:.3f}",
                     "Peak Angular Vel (°/s)": "{:.1f}",
                 }),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
         else:
@@ -397,7 +454,7 @@ def render_page():
         st.markdown("<br>", unsafe_allow_html=True)
         
         # Acceleration Profile Chart
-        st.plotly_chart(plot_acceleration_profile(accel_p_row), use_container_width=True, config={"displayModeBar": False})
+        st.plotly_chart(plot_acceleration_profile(accel_p_row), width="stretch", config={"displayModeBar": False})
         
         st.markdown("<br>", unsafe_allow_html=True)
 
@@ -414,7 +471,7 @@ def render_page():
                     file_name=f"acceleration_trials_{accel_nfl_id}.csv",
                     mime="text/csv",
                     key=f"dl_accel_{accel_nfl_id}",
-                    use_container_width=True
+                    width="stretch"
                 )
             st.dataframe(
                 p_kin_trials[[
@@ -439,7 +496,7 @@ def render_page():
                     "Max Braking (yd/s²)": "{:.2f}",
                     "Jerk Proxy (yd/s³)": "{:.2f}",
                 }),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
 
@@ -540,7 +597,7 @@ def render_page():
         col_radar, col_metrics = st.columns([1, 1])
         
         with col_radar:
-            st.plotly_chart(plot_biomechanical_profile_radar(p, master_df), use_container_width=True, config={"displayModeBar": False})
+            st.plotly_chart(plot_biomechanical_profile_radar(p, master_df), width="stretch", config={"displayModeBar": False})
             
         with col_metrics:
             st.markdown("#### 1. Straight-Line Sprint Kinematics")
@@ -637,16 +694,7 @@ def render_page():
             st.markdown(reconst_note_html, unsafe_allow_html=True)
             
         with m_col1:
-            fig_3d = plot_3d_motion_analysis(
-                show_skeleton=chk_skeleton,
-                show_joints=chk_joints,
-                show_trajectory=chk_traj,
-                show_heatmap=chk_heat,
-                show_ground=chk_ground,
-            )
-            st.plotly_chart(fig_3d, use_container_width=True, config={"displayModeBar": False})
-            
-            # Interactive Kinematic Scrub & Playback Controls
+            # Interactive Kinematic Scrub & Playback Controls (wired to 3D figure)
             scrub_col1, scrub_col2 = st.columns([4, 1])
             with scrub_col1:
                 frame_sec = st.slider(
@@ -665,4 +713,14 @@ def render_page():
                     index=1,
                     key="bio_playback_spd"
                 )
+            fig_3d = plot_3d_motion_analysis(
+                show_skeleton=chk_skeleton,
+                show_joints=chk_joints,
+                show_trajectory=chk_traj,
+                show_heatmap=chk_heat,
+                show_ground=chk_ground,
+                frame_sec=frame_sec,
+                playback_speed=playback_spd,
+            )
+            st.plotly_chart(fig_3d, width="stretch", config={"displayModeBar": False})
             st.caption(f"⚡ 10 Hz RFID Inverse Kinematics • Frame Time: {frame_sec:.1f}s / 5.0s • Rate: {playback_spd} • 14 Degrees of Freedom Active")

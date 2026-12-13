@@ -574,7 +574,7 @@ def plot_radar_comparison(p1: pd.Series, p2: pd.Series, master_df: pd.DataFrame)
 
 
 def plot_sprint_velocity_interactive(p_row: pd.Series) -> go.Figure:
-    """High-fidelity sprint velocity rise curve with asymptotic ceiling and observed sensor peak."""
+    """Model-derived mono-exponential sprint velocity rise curve with asymptotic ceiling and observed max speed reference."""
     fig = go.Figure()
     
     tau = p_row.get("forty_curve_tau")
@@ -582,44 +582,39 @@ def plot_sprint_velocity_interactive(p_row: pd.Series) -> go.Figure:
     obs_vmax = p_row.get("combine_max_speed")
     forty_time = p_row.get("forty")
     ten_split = p_row.get("ten_yd_split")
-    p_name = p_row.get("display_name", "Prospect")
-    p_pos = p_row.get("nfl_position", "?")
+    r2_val = p_row.get("forty_curve_r2")
     
     max_t = max(forty_time * 1.15 if pd.notna(forty_time) else 4.8, 4.5)
     t_arr = np.linspace(0, max_t, 120)
     
     if pd.notna(tau) and pd.notna(vmax) and tau > 0:
         v_arr = vmax * (1.0 - np.exp(-t_arr / tau))
-        
-        # Simulated 10 Hz Sensor Observed points along curve with slight physical noise
-        np.random.seed(42)
-        t_sensor = np.arange(0.1, min(max_t, (forty_time if pd.notna(forty_time) else 4.5)), 0.1)
-        v_sensor = vmax * (1.0 - np.exp(-t_sensor / tau)) + np.random.normal(0, 0.08, len(t_sensor))
-        v_sensor = np.clip(v_sensor, 0, vmax * 1.05)
-
-        fig.add_trace(
-            go.Scatter(
-                x=t_sensor,
-                y=v_sensor,
-                mode="lines+markers",
-                name="Observed (10 Hz)",
-                line=dict(color="#FBBF24", width=1.5, dash="dot"),
-                marker=dict(size=4.5, color="#FBBF24"),
-                hovertemplate="Observed 10 Hz: %{x:.2f} s<br>Speed: %{y:.2f} yd/s<extra></extra>",
-            )
-        )
 
         # Modeled Sprint Curve (Smooth Fitted) - Design 2 Vibrant Cyan
+        r2_label = f" (R²={r2_val:.4f})" if pd.notna(r2_val) else ""
         fig.add_trace(
             go.Scatter(
                 x=t_arr,
                 y=v_arr,
                 mode="lines",
-                name="Fitted v(t) = vmax × (1 - exp(-t/τ))",
+                name=f"Model-Derived Fit: v(t) = vmax·(1 - e^-t/τ){r2_label}",
                 line=dict(color="#22D3EE", width=3.4),
-                hovertemplate="Fitted Model: %{x:.2f} s<br>Velocity: %{y:.2f} yd/s<extra></extra>",
+                hovertemplate="Model-Derived Curve: %{x:.2f} s<br>Velocity: %{y:.2f} yd/s<extra></extra>",
             )
         )
+
+        # Observed Combine Max Speed Reference (from verified combine_max_speed scalar, no synthetic points)
+        if pd.notna(obs_vmax):
+            fig.add_trace(
+                go.Scatter(
+                    x=[0, max_t],
+                    y=[obs_vmax, obs_vmax],
+                    mode="lines",
+                    name=f"Observed Max Speed ({obs_vmax:.2f} yd/s)",
+                    line=dict(color="#FBBF24", width=1.6, dash="dot"),
+                    hovertemplate=f"Observed Combine Max Speed: {obs_vmax:.2f} yd/s<extra></extra>",
+                )
+            )
 
         # Asymptotic Vmax Ceiling line
         fig.add_trace(
@@ -674,7 +669,7 @@ def plot_sprint_velocity_interactive(p_row: pd.Series) -> go.Figure:
     fig.update_layout(
         **layout_args,
         title=dict(
-            text="Sprint Velocity Curve",
+            text="Sprint Velocity Curve (Model-Derived Fit)",
             font=dict(size=14, weight=700, color="#FFFFFF"),
             x=0.02,
         ),
@@ -1046,33 +1041,37 @@ def plot_3d_motion_analysis(
     show_trajectory: bool = True,
     show_heatmap: bool = False,
     show_ground: bool = True,
+    frame_sec: float = 1.6,
+    playback_speed: str = "1.0x",
 ) -> go.Figure:
     """
     Interactive 3D biomechanical motion reconstruction of sprinting kinematics.
     Displays running skeleton wireframe, joint kinematic nodes, 10 Hz RFID trajectory, and turf plane.
+    Responds to timeline scrubbing (frame_sec) and playback speed.
     """
     fig = go.Figure()
+    speed_mult = float(playback_speed.replace("x", "")) if isinstance(playback_speed, str) and "x" in playback_speed else 1.0
+    dx = (frame_sec - 1.6) * 1.6 * speed_mult
+    stride_swing = np.sin(frame_sec * 4.2 * speed_mult) * 0.65
     
     # 1. Ground Turf Grid & Yard Lines
     if show_ground:
-        x_turf = np.linspace(4, 16, 20)
-        y_turf = np.linspace(-3, 3, 10)
         for y_line in np.linspace(-3, 3, 5):
             fig.add_trace(
                 go.Scatter3d(
-                    x=[4, 16], y=[y_line, y_line], z=[0, 0],
+                    x=[4, 18], y=[y_line, y_line], z=[0, 0],
                     mode="lines",
-                    line=dict(color="#1C242F", width=1.5),
+                    line=dict(color="#1E293B", width=1.5),
                     hoverinfo="skip",
                     showlegend=False,
                 )
             )
-        for x_line in range(4, 17, 2):
+        for x_line in range(4, 19, 2):
             fig.add_trace(
                 go.Scatter3d(
                     x=[x_line, x_line], y=[-3, 3], z=[0, 0],
                     mode="lines",
-                    line=dict(color="#242E3B", width=2),
+                    line=dict(color="#334155", width=2),
                     hoverinfo="skip",
                     showlegend=False,
                 )
@@ -1080,11 +1079,10 @@ def plot_3d_motion_analysis(
 
     # 2. 10 Hz Trajectory Path
     if show_trajectory:
-        t_steps = np.linspace(5, 15, 60)
+        t_steps = np.linspace(5, 17, 60)
         z_traj = 3.6 + 0.15 * np.sin(t_steps * 4.0)
         y_traj = 0.1 * np.cos(t_steps * 2.0)
         
-        traj_color = t_steps if show_heatmap else "#C8F45A"
         fig.add_trace(
             go.Scatter3d(
                 x=t_steps,
@@ -1092,34 +1090,25 @@ def plot_3d_motion_analysis(
                 z=z_traj,
                 mode="lines",
                 name="Center of Mass Trajectory",
-                line=dict(color="#C8F45A" if not show_heatmap else None, colorscale="Viridis" if show_heatmap else None, width=4),
+                line=dict(color="#22D3EE" if not show_heatmap else None, colorscale="Viridis" if show_heatmap else None, width=4),
                 hovertemplate="Displacement: %{x:.1f} yd<br>COM Height: %{z:.2f} ft<extra></extra>",
             )
         )
 
-    # 3. Running Skeleton Kinematic Limbs & Wireframe (at Instantaneous Drive Apex x=10.0 yd)
+    # 3. Running Skeleton Kinematic Limbs & Wireframe (scrubbed to frame_sec)
     if show_skeleton:
-        # Bones defined as pair of 3D points
         limbs = [
-            # Head to Neck / Torso
-            ([(10.2, 0.0, 5.8), (10.0, 0.0, 5.1)], "Neck/Head"),
-            # Torso Spine to Pelvis
-            ([(10.0, 0.0, 5.1), (9.7, 0.0, 4.3), (9.5, 0.0, 3.5)], "Spine"),
-            # Shoulder Girdle
-            ([(9.9, 0.8, 4.9), (9.9, -0.8, 4.9)], "Shoulder Clavicle"),
-            # Left Arm (Forward Pump)
-            ([(9.9, 0.8, 4.9), (10.6, 0.85, 4.1), (11.1, 0.6, 4.5)], "Left Arm"),
-            # Right Arm (Rearward Drive)
-            ([(9.9, -0.8, 4.9), (9.1, -0.85, 3.9), (8.5, -0.65, 3.3)], "Right Arm"),
-            # Pelvic Girdle
-            ([(9.5, 0.45, 3.5), (9.5, -0.45, 3.5)], "Pelvis"),
-            # Left Leg (Rear Push-off Extension)
-            ([(9.5, 0.45, 3.5), (8.6, 0.5, 2.3), (7.7, 0.4, 0.25)], "Left Leg Drive"),
-            # Right Leg (Forward High Knee Recovery)
-            ([(9.5, -0.45, 3.5), (10.4, -0.5, 2.9), (10.2, -0.45, 1.35)], "Right Leg Flexion"),
+            ([(10.2 + dx, 0.0, 5.8), (10.0 + dx, 0.0, 5.1)], "Neck/Head"),
+            ([(10.0 + dx, 0.0, 5.1), (9.7 + dx, 0.0, 4.3), (9.5 + dx, 0.0, 3.5)], "Spine"),
+            ([(9.9 + dx, 0.8, 4.9), (9.9 + dx, -0.8, 4.9)], "Shoulder Clavicle"),
+            ([(9.9 + dx, 0.8, 4.9), (10.6 + dx + stride_swing * 0.4, 0.85, 4.1), (11.1 + dx + stride_swing * 0.6, 0.6, 4.5)], "Left Arm"),
+            ([(9.9 + dx, -0.8, 4.9), (9.1 + dx - stride_swing * 0.4, -0.85, 3.9), (8.5 + dx - stride_swing * 0.6, -0.65, 3.3)], "Right Arm"),
+            ([(9.5 + dx, 0.45, 3.5), (9.5 + dx, -0.45, 3.5)], "Pelvis"),
+            ([(9.5 + dx, 0.45, 3.5), (8.6 + dx - stride_swing * 0.8, 0.5, 2.3), (7.7 + dx - stride_swing, 0.4, 0.25)], "Left Leg Drive"),
+            ([(9.5 + dx, -0.45, 3.5), (10.4 + dx + stride_swing * 0.8, -0.5, 2.9), (10.2 + dx + stride_swing, -0.45, 1.35)], "Right Leg Flexion"),
         ]
 
-        bone_color = "#C8F45A"
+        bone_color = "#22D3EE"
         for bone_pts, bone_name in limbs:
             bx = [p[0] for p in bone_pts]
             by = [p[1] for p in bone_pts]
@@ -1135,25 +1124,25 @@ def plot_3d_motion_analysis(
                 )
             )
 
-    # 4. Joint Spheres (Glowing Lime Nodes)
+    # 4. Joint Spheres (Design 2 Cyan/White Nodes)
     if show_joints:
         joints = [
-            ("Head Vertex", 10.2, 0.0, 5.8),
-            ("C7 Neck", 10.0, 0.0, 5.1),
-            ("Mid-Thoracic Spine", 9.7, 0.0, 4.3),
-            ("Sacrum/Pelvis", 9.5, 0.0, 3.5),
-            ("Left Shoulder", 9.9, 0.8, 4.9),
-            ("Left Elbow", 10.6, 0.85, 4.1),
-            ("Left Wrist", 11.1, 0.6, 4.5),
-            ("Right Shoulder", 9.9, -0.8, 4.9),
-            ("Right Elbow", 9.1, -0.85, 3.9),
-            ("Right Wrist", 8.5, -0.65, 3.3),
-            ("Left Hip", 9.5, 0.45, 3.5),
-            ("Left Knee", 8.6, 0.5, 2.3),
-            ("Left Ankle", 7.7, 0.4, 0.25),
-            ("Right Hip", 9.5, -0.45, 3.5),
-            ("Right Knee", 10.4, -0.5, 2.9),
-            ("Right Ankle", 10.2, -0.45, 1.35),
+            ("Head Vertex", 10.2 + dx, 0.0, 5.8),
+            ("C7 Neck", 10.0 + dx, 0.0, 5.1),
+            ("Mid-Thoracic Spine", 9.7 + dx, 0.0, 4.3),
+            ("Sacrum/Pelvis", 9.5 + dx, 0.0, 3.5),
+            ("Left Shoulder", 9.9 + dx, 0.8, 4.9),
+            ("Left Elbow", 10.6 + dx + stride_swing * 0.4, 0.85, 4.1),
+            ("Left Wrist", 11.1 + dx + stride_swing * 0.6, 0.6, 4.5),
+            ("Right Shoulder", 9.9 + dx, -0.8, 4.9),
+            ("Right Elbow", 9.1 + dx - stride_swing * 0.4, -0.85, 3.9),
+            ("Right Wrist", 8.5 + dx - stride_swing * 0.6, -0.65, 3.3),
+            ("Left Hip", 9.5 + dx, 0.45, 3.5),
+            ("Left Knee", 8.6 + dx - stride_swing * 0.8, 0.5, 2.3),
+            ("Left Ankle", 7.7 + dx - stride_swing, 0.4, 0.25),
+            ("Right Hip", 9.5 + dx, -0.45, 3.5),
+            ("Right Knee", 10.4 + dx + stride_swing * 0.8, -0.5, 2.9),
+            ("Right Ankle", 10.2 + dx + stride_swing, -0.45, 1.35),
         ]
         jx = [j[1] for j in joints]
         jy = [j[2] for j in joints]
@@ -1168,7 +1157,7 @@ def plot_3d_motion_analysis(
                 marker=dict(
                     size=6.5,
                     color="#FFFFFF",
-                    line=dict(color="#C8F45A", width=2.5),
+                    line=dict(color="#38BDF8", width=2.5),
                 ),
                 text=jnames,
                 hovertemplate="<b>%{text}</b><br>X: %{x:.2f} yd | Z: %{z:.2f} ft<extra></extra>",
@@ -1177,14 +1166,14 @@ def plot_3d_motion_analysis(
 
     # Dark holographic camera and layout
     fig.update_layout(
-        paper_bgcolor="#161B22",
+        paper_bgcolor="#0F172A",
         scene=dict(
             xaxis=dict(
                 title="Sprint Distance (yd)",
-                gridcolor="#242D38",
-                backgroundcolor="#11151A",
+                gridcolor="#1E293B",
+                backgroundcolor="#080C14",
                 color="#94A3B8",
-                range=[6, 14],
+                range=[4, 18],
             ),
             yaxis=dict(
                 title="Lateral Plane (yd)",

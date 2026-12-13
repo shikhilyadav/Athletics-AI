@@ -76,18 +76,23 @@ def render_page():
             default_p2_idx = i
             break
 
-    def _swap_athletes(default_p1: str, default_p2: str):
-        curr_p1 = st.session_state.get("comp_p1_sel", default_p1)
-        curr_p2 = st.session_state.get("comp_p2_sel", default_p2)
-        st.session_state["comp_p1_sel"] = curr_p2
-        st.session_state["comp_p2_sel"] = curr_p1
+    def _swap_athletes():
+        curr_p1 = st.session_state.get("comp_p1_sel")
+        curr_p2 = st.session_state.get("comp_p2_sel")
+        if curr_p1 and curr_p2:
+            st.session_state["comp_p1_sel"] = curr_p2
+            st.session_state["comp_p2_sel"] = curr_p1
+
+    if "comp_p1_sel" not in st.session_state or st.session_state["comp_p1_sel"] not in all_player_labels:
+        st.session_state["comp_p1_sel"] = all_player_labels[default_p1_idx]
+    if "comp_p2_sel" not in st.session_state or st.session_state["comp_p2_sel"] not in all_player_labels:
+        st.session_state["comp_p2_sel"] = all_player_labels[default_p2_idx]
 
     sel_col1, sel_mid, sel_col2 = st.columns([10, 2, 10])
     with sel_col1:
         p1_label = st.selectbox(
             "Select Athlete 1 (Cyan Baseline)",
             all_player_labels,
-            index=default_p1_idx,
             key="comp_p1_sel"
         )
     with sel_mid:
@@ -96,15 +101,13 @@ def render_page():
             "⇄ Swap",
             key="swap_athletes_btn",
             help="Swap Baseline and Challenger",
-            use_container_width=True,
+            width="stretch",
             on_click=_swap_athletes,
-            args=(all_player_labels[default_p1_idx], all_player_labels[default_p2_idx]),
         )
     with sel_col2:
         p2_label = st.selectbox(
             "Select Athlete 2 (Violet Challenger)",
             all_player_labels,
-            index=default_p2_idx,
             key="comp_p2_sel"
         )
     
@@ -175,7 +178,7 @@ def render_page():
     
     with r_col1:
         st.markdown('<div class="athletix-card" style="height: 100%;">', unsafe_allow_html=True)
-        st.plotly_chart(plot_radar_comparison(p1, p2, df), use_container_width=True)
+        st.plotly_chart(plot_radar_comparison(p1, p2, df), width="stretch")
         st.markdown('</div>', unsafe_allow_html=True)
         
     with r_col2:
@@ -257,7 +260,7 @@ def render_page():
         f'</div>',
         unsafe_allow_html=True
     )
-    st.plotly_chart(plot_sprint_curve_overlay(p1, p2), use_container_width=True)
+    st.plotly_chart(plot_sprint_curve_overlay(p1, p2), width="stretch")
     
     # Download Comparison Summary
     comp_rows = []
@@ -274,7 +277,7 @@ def render_page():
         file_name=f"matchup_{p1['nfl_id']}_vs_{p2['nfl_id']}.csv",
         mime="text/csv",
         key="dl_comp_matchup",
-        use_container_width=True
+        width="stretch"
     )
     st.markdown('</div>', unsafe_allow_html=True)
     

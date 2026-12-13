@@ -60,11 +60,11 @@ def render_page():
     sc_col1, sc_col2 = st.columns([3, 2])
     with sc_col1:
         st.markdown('<div class="athletix-card">', unsafe_allow_html=True)
-        st.plotly_chart(plot_alpha_scatter(alpha_df), use_container_width=True)
+        st.plotly_chart(plot_alpha_scatter(alpha_df), width="stretch")
         st.markdown('</div>', unsafe_allow_html=True)
     with sc_col2:
         st.markdown('<div class="athletix-card">', unsafe_allow_html=True)
-        st.plotly_chart(plot_alpha_position_box(alpha_df), use_container_width=True)
+        st.plotly_chart(plot_alpha_position_box(alpha_df), width="stretch")
         st.markdown('</div>', unsafe_allow_html=True)
 
     # Filters Bar
@@ -82,7 +82,7 @@ def render_page():
             file_name="athletix_athletic_alpha_residuals.csv",
             mime="text/csv",
             key="dl_alpha_csv",
-            use_container_width=True
+            width="stretch"
         )
 
     st.markdown('<div class="dark-card" style="padding: 1.2rem 1.6rem; background: #0F172A; border: 1px solid #1E293B; border-radius: 16px; margin-bottom: 1.2rem;">', unsafe_allow_html=True)
@@ -160,7 +160,7 @@ def render_page():
                 "Alpha (yd/s)": "+{:.2f} yd/s",
                 "Snaps (23–25)": "{:.0f}",
             }),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
         st.markdown('</div>', unsafe_allow_html=True)
@@ -196,7 +196,7 @@ def render_page():
                 "Alpha (yd/s)": "{:.2f} yd/s",
                 "Snaps (23–25)": "{:.0f}",
             }),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
         st.markdown('</div>', unsafe_allow_html=True)
@@ -222,5 +222,5 @@ def render_page():
         "p-value": ["p = 0.7012", "p = 0.2993", "p = 0.6237", "p = 0.9966"],
         "Verdict": ["✅ Orthogonal (No Exposure Bias)", "✅ Orthogonal (No Volume Bias)", "✅ Orthogonal (No Consensus Bias)", "✅ Zero Mean Shift Across Positions"]
     }
-    st.dataframe(pd.DataFrame(confounder_data), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(confounder_data), width="stretch", hide_index=True)
     st.markdown('</div>', unsafe_allow_html=True)

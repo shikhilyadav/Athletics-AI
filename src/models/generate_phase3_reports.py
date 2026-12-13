@@ -30,7 +30,7 @@ def write_phase3_reports():
         f.write("""# ATHLETIX AI: Phase 3 Model Performance & Comparison Report 📊🤖
 
 **Date**: November 2026  
-**Primary Research Cohort**: 2023 NFL Combine cohort with verified in-game participation ($N = 149$ prospects, $\ge 50$ verified scrimmage snaps).  
+**Primary Research Cohort**: 2023 NFL Combine cohort with verified in-game participation ($N = 149$ prospects, $\\ge 50$ verified scrimmage snaps).  
 **Primary Target Variable**: 2023 NFL Regular-Season 95th Percentile Speed ($v_{\\text{game, p95}}$).  
 **Validation Engine**: Repeated Position-Stratified 5-Fold Cross-Validation ($10$ repeats $= 50$ fold evaluations per model).
 

@@ -72,7 +72,7 @@ def render_page():
                         "Tuned Outer MAE (yd/s)": "{:.4f}",
                         "Spearman Rank ρ": "{:.4f}",
                     }),
-                    use_container_width=True,
+                    width="stretch",
                     hide_index=True,
                 )
             with c2:
@@ -96,14 +96,14 @@ def render_page():
                     file_name="nested_cv_model_metrics.csv",
                     mime="text/csv",
                     key="dl_nested_metrics",
-                    use_container_width=True
+                    width="stretch"
                 )
             
             bar_col1, bar_col2 = st.columns(2)
             with bar_col1:
-                st.plotly_chart(plot_model_comparison_bars(nested_metrics, metric_col="oof_r2"), use_container_width=True)
+                st.plotly_chart(plot_model_comparison_bars(nested_metrics, metric_col="oof_r2"), width="stretch")
             with bar_col2:
-                st.plotly_chart(plot_model_comparison_bars(nested_metrics, metric_col="oof_rmse"), use_container_width=True)
+                st.plotly_chart(plot_model_comparison_bars(nested_metrics, metric_col="oof_rmse"), width="stretch")
         st.markdown('</div>', unsafe_allow_html=True)
                 
         # Corrected Bootstrap Uncertainty Table
@@ -121,7 +121,7 @@ def render_page():
             "Empirical Mean RMSE": ["0.3860 yd/s", "0.4435 yd/s", "0.4055 yd/s", "Δ = +0.0194 yd/s"],
             "95% Bootstrap CI (RMSE)": ["[0.3340, 0.4352]", "[0.3892, 0.5041]", "[0.3540, 0.4578]", "[+0.0003, +0.0373]"],
         }
-        st.dataframe(pd.DataFrame(bootstrap_data), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(bootstrap_data), width="stretch", hide_index=True)
         st.caption("Note: 50 repeated folds share 80% of training data and cannot be treated as 50 independent observations. Player-level bootstrap accurately reflects true uncertainty.")
         st.markdown('</div>', unsafe_allow_html=True)
 
@@ -149,7 +149,7 @@ def render_page():
                     "Fold CI Low": "{:.4f}",
                     "Fold CI High": "{:.4f}",
                 }),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
 
@@ -188,24 +188,24 @@ def render_page():
             with p_col1:
                 st.plotly_chart(
                     plot_actual_vs_predicted(oof_df, m1_col),
-                    use_container_width=True
+                    width="stretch"
                 )
             with p_col2:
                 st.plotly_chart(
                     plot_actual_vs_predicted(oof_df, m2_col),
-                    use_container_width=True
+                    width="stretch"
                 )
                 
             r_col1, r_col2 = st.columns(2)
             with r_col1:
                 st.plotly_chart(
                     plot_residuals(oof_df, m1_col),
-                    use_container_width=True
+                    width="stretch"
                 )
             with r_col2:
                 st.plotly_chart(
                     plot_residuals(oof_df, m2_col),
-                    use_container_width=True
+                    width="stretch"
                 )
                 
             st.download_button(
@@ -214,7 +214,7 @@ def render_page():
                 file_name="athletix_oof_predictions.csv",
                 mime="text/csv",
                 key="dl_oof_preds",
-                use_container_width=True
+                width="stretch"
             )
         st.markdown('</div>', unsafe_allow_html=True)
 
@@ -233,7 +233,7 @@ def render_page():
                 """
             )
             if not vif_df.empty:
-                st.plotly_chart(plot_vif_bars(vif_df), use_container_width=True)
+                st.plotly_chart(plot_vif_bars(vif_df), width="stretch")
                 
         with feat_col:
             st.markdown("#### Model C Standardized Coefficients")
@@ -244,5 +244,5 @@ def render_page():
                 """
             )
             if not feat_df.empty:
-                st.plotly_chart(plot_feature_importance(feat_df), use_container_width=True)
+                st.plotly_chart(plot_feature_importance(feat_df), width="stretch")
         st.markdown('</div>', unsafe_allow_html=True)

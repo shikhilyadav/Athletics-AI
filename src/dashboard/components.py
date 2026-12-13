@@ -58,10 +58,35 @@ def inject_custom_css():
             padding-right: 2.0rem;
         }
 
-        /* Remove default Streamlit header, footer, multipage nav */
-        #MainMenu, footer, header {
+        /* Hide Streamlit menu and footer while keeping header sidebar toggle accessible */
+        #MainMenu, footer, [data-testid="stDecoration"] {
             visibility: hidden !important;
             display: none !important;
+        }
+
+        header[data-testid="stHeader"] {
+            background: transparent !important;
+        }
+
+        [data-testid="stToolbar"] {
+            visibility: hidden !important;
+        }
+
+        /* Design 2 Styled Streamlit Action Buttons */
+        div.stButton > button {
+            background-color: #0F172A !important;
+            color: #FFFFFF !important;
+            border: 1px solid #1E293B !important;
+            border-radius: 12px !important;
+            font-weight: 700 !important;
+            font-size: 0.84rem !important;
+            transition: all 0.2s ease !important;
+        }
+
+        div.stButton > button:hover {
+            border-color: #38BDF8 !important;
+            color: #22D3EE !important;
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.22) !important;
         }
 
         [data-testid="stSidebarNav"],

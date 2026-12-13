@@ -66,7 +66,7 @@ def render_page():
                     "File Size (MB)": "{:.2f} MB",
                     "Row Count": "{:,}",
                 }),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
             st.download_button(
@@ -75,7 +75,7 @@ def render_page():
                 file_name="dataset_inventory.csv",
                 mime="text/csv",
                 key="dl_inv_csv",
-                use_container_width=True
+                width="stretch"
             )
         st.markdown('</div>', unsafe_allow_html=True)
 
@@ -120,7 +120,7 @@ def render_page():
                     "Pearson r": "{:.4f}",
                     "BH FDR q-value": "{:.4f}",
                 }),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
             st.caption("All 11 features yield q > 0.05 globally across the 149-player cohort, confirming signals are exploratory.")
@@ -130,7 +130,7 @@ def render_page():
                 file_name="fdr_multiple_testing_results.csv",
                 mime="text/csv",
                 key="dl_fdr_csv",
-                use_container_width=True
+                width="stretch"
             )
         st.markdown('</div>', unsafe_allow_html=True)
 
@@ -161,5 +161,5 @@ def render_page():
                 "reports/phase3/03_model_comparison_report.md"
             ]
         }
-        st.dataframe(pd.DataFrame(lineage_table), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(lineage_table), width="stretch", hide_index=True)
         st.markdown('</div>', unsafe_allow_html=True)

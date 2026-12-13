@@ -19,6 +19,7 @@ from src.dashboard.data_loader import (
     load_player_play_df,
     load_kinematics_df,
     load_athletic_alpha,
+    load_dataset_inventory,
 )
 from src.dashboard.components import (
     render_editorial_header,
@@ -98,71 +99,322 @@ def render_page():
         unsafe_allow_html=True,
     )
 
-    # Hero Navigation Action Buttons (Functional Streamlit Routing)
+    def _nav_to_page(page_name: str):
+        st.session_state["nav_selection"] = page_name
+
+    # Hero Navigation Action Buttons (Functional Streamlit Routing via on_click)
     hero_btn_col1, hero_btn_col2, _ = st.columns([1.3, 1.3, 3])
     with hero_btn_col1:
-        if st.button("Explore Prospects ➔", key="hero_explore_btn", use_container_width=True):
-            st.session_state["nav_selection"] = "Prospect Explorer"
-            st.rerun()
+        st.button(
+            "Explore Prospects ➔",
+            key="hero_explore_btn",
+            width="stretch",
+            on_click=_nav_to_page,
+            args=("Prospect Explorer",),
+        )
     with hero_btn_col2:
-        if st.button("Biomechanical Lab ⚡", key="hero_bio_btn", use_container_width=True):
-            st.session_state["nav_selection"] = "Biomechanical Lab"
-            st.rerun()
+        st.button(
+            "Biomechanical Lab ⚡",
+            key="hero_bio_btn",
+            width="stretch",
+            on_click=_nav_to_page,
+            args=("Biomechanical Lab",),
+        )
 
     st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
 
     # =========================================================================
-    # 2. 6-GRID KPI METRICS ROW (Design 2: Cyan & Electric Blue Highlights)
+    # 2. 6-GRID INTERACTIVE KPI METRICS ROW (Design 2: Cyan & Electric Blue)
     # =========================================================================
-    st.markdown(
-        f"""
-        <div class="kpi-dark-grid">
-            <div class="kpi-dark-card" style="background: #0F172A; border-color: #1E293B;">
-                <div class="kpi-dark-icon-wrap" style="background: #131D31; color: #38BDF8;">👥</div>
-                <div>
-                    <div class="kpi-dark-num">{total_combine_prospects}</div>
-                    <div class="kpi-dark-label">Combine Prospects</div>
-                </div>
-            </div>
-            <div class="kpi-dark-card kpi-dark-card-active" style="background: linear-gradient(135deg, rgba(6, 182, 212, 0.18) 0%, rgba(15, 23, 42, 0.95) 100%); border: 1.5px solid #22D3EE; box-shadow: 0 0 22px rgba(34, 211, 238, 0.28);">
-                <div class="kpi-dark-icon-wrap kpi-dark-icon-wrap-cyan">🏃</div>
-                <div>
-                    <div class="kpi-dark-num" style="color: #22D3EE;">{tracking_matched}</div>
-                    <div class="kpi-dark-label" style="color: #FFFFFF; font-weight: 700;">In-Game Tracked</div>
-                </div>
-            </div>
-            <div class="kpi-dark-card" style="background: #0F172A; border-color: #1E293B;">
-                <div class="kpi-dark-icon-wrap" style="background: #131D31; color: #8B5CF6;">📚</div>
-                <div>
-                    <div class="kpi-dark-num">{primary_cohort}</div>
-                    <div class="kpi-dark-label">Research Cohort</div>
-                </div>
-            </div>
-            <div class="kpi-dark-card" style="background: #0F172A; border-color: #1E293B;">
-                <div class="kpi-dark-icon-wrap" style="background: #131D31; color: #22D3EE;">🔬</div>
-                <div>
-                    <div class="kpi-dark-num">{route_subcohort}</div>
-                    <div class="kpi-dark-label">Route Separation</div>
-                </div>
-            </div>
-            <div class="kpi-dark-card" style="background: #0F172A; border-color: #1E293B;">
-                <div class="kpi-dark-icon-wrap" style="background: #131D31; color: #38BDF8;">🏋️</div>
-                <div>
-                    <div class="kpi-dark-num">{total_drill_trials:,}</div>
-                    <div class="kpi-dark-label">Drill Trials</div>
-                </div>
-            </div>
-            <div class="kpi-dark-card" style="background: #0F172A; border-color: #1E293B;">
-                <div class="kpi-dark-icon-wrap" style="background: #131D31; color: #8B5CF6;">💾</div>
-                <div>
-                    <div class="kpi-dark-num">{regular_season_frames}</div>
-                    <div class="kpi-dark-label">Tracking Frames</div>
-                </div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    def _nav_prospects(cohort_value: str):
+        for k in ["prospect_search", "prospect_pos", "prospect_draft"]:
+            if k in st.session_state:
+                del st.session_state[k]
+        st.session_state["prospect_cohort"] = cohort_value
+        st.session_state["nav_selection"] = "Prospect Explorer"
+
+    def _nav_drills():
+        st.session_state["bio_focus_drills"] = True
+        st.session_state["nav_selection"] = "Biomechanical Lab"
+
+    def _open_drilldown(panel_name: str):
+        if st.session_state.get("overview_drilldown") == panel_name:
+            st.session_state["overview_drilldown"] = None
+        else:
+            st.session_state["overview_drilldown"] = panel_name
+
+    kpi_specs = [
+        {
+            "key": "kpi_card_prospects",
+            "btn_label": "View All 510 ↗",
+            "icon": "👥",
+            "icon_style": "background: #131D31; color: #38BDF8;",
+            "num": f"{total_combine_prospects}",
+            "label": "Combine Prospects",
+            "active": False,
+            "help": "Open Prospect Explorer with all 510 Combine prospects",
+            "on_click": _nav_prospects,
+            "args": ("All Prospects (510)",),
+        },
+        {
+            "key": "kpi_card_tracked",
+            "btn_label": "View 156 ↗",
+            "icon": "🏃",
+            "icon_style": "",
+            "num": f"{tracking_matched}",
+            "label": "In-Game Tracked",
+            "active": True,
+            "help": "Open Prospect Explorer filtered to 156 players with 2023 game tracking",
+            "on_click": _nav_prospects,
+            "args": ("Tracked in 2023 Games (156)",),
+        },
+        {
+            "key": "kpi_card_cohort",
+            "btn_label": "View 149 ↗",
+            "icon": "📚",
+            "icon_style": "background: #131D31; color: #8B5CF6;",
+            "num": f"{primary_cohort}",
+            "label": "Research Cohort",
+            "active": False,
+            "help": "Open Prospect Explorer filtered to 149 eligible players (≥50 scrimmage snaps)",
+            "on_click": _nav_prospects,
+            "args": ("Primary Cohort (≥50 Snaps, 149)",),
+        },
+        {
+            "key": "kpi_card_route_sep",
+            "btn_label": "Inspect 51 ↗",
+            "icon": "🔬",
+            "icon_style": "background: #131D31; color: #22D3EE;",
+            "num": f"{route_subcohort}",
+            "label": "Route Separation",
+            "active": False,
+            "help": "Inspect the 51-player route separation subcohort and definitions",
+            "on_click": _open_drilldown,
+            "args": ("route_separation",),
+        },
+        {
+            "key": "kpi_card_drills",
+            "btn_label": "Explore 6,310 ↗",
+            "icon": "🏋️",
+            "icon_style": "background: #131D31; color: #38BDF8;",
+            "num": f"{total_drill_trials:,}",
+            "label": "Drill Trials",
+            "active": False,
+            "help": "Open Biomechanical Lab drill-trial explorer (6,310 Combine trials)",
+            "on_click": _nav_drills,
+            "args": (),
+        },
+        {
+            "key": "kpi_card_frames",
+            "btn_label": "Coverage 3.66M ↗",
+            "icon": "💾",
+            "icon_style": "background: #131D31; color: #8B5CF6;",
+            "num": f"{regular_season_frames}",
+            "label": "Tracking Frames",
+            "active": False,
+            "help": "Inspect 2023 NFL tracking frame coverage and player-level metrics",
+            "on_click": _open_drilldown,
+            "args": ("tracking_frames",),
+        },
+    ]
+
+    kpi_cols = st.columns(6)
+    for col, spec in zip(kpi_cols, kpi_specs):
+        with col:
+            if spec["active"]:
+                card_cls = "kpi-dark-card kpi-dark-card-active"
+                card_style = "background: linear-gradient(135deg, rgba(6, 182, 212, 0.18) 0%, rgba(15, 23, 42, 0.95) 100%); border: 1.5px solid #22D3EE; box-shadow: 0 0 22px rgba(34, 211, 238, 0.28); margin-bottom: 8px;"
+                icon_cls = "kpi-dark-icon-wrap kpi-dark-icon-wrap-cyan"
+                num_style = "color: #22D3EE;"
+                lbl_style = "color: #FFFFFF; font-weight: 700;"
+            else:
+                card_cls = "kpi-dark-card"
+                card_style = "background: #0F172A; border-color: #1E293B; margin-bottom: 8px;"
+                icon_cls = "kpi-dark-icon-wrap"
+                num_style = "color: #FFFFFF;"
+                lbl_style = ""
+
+            card_html = (
+                f'<div class="{card_cls}" style="{card_style}">'
+                f'<div class="{icon_cls}" style="{spec["icon_style"]}">{spec["icon"]}</div>'
+                '<div>'
+                f'<div class="kpi-dark-num" style="{num_style}">{spec["num"]}</div>'
+                f'<div class="kpi-dark-label" style="{lbl_style}">{spec["label"]}</div>'
+                '</div>'
+                '</div>'
+            )
+            st.markdown(card_html, unsafe_allow_html=True)
+            st.button(
+                spec["btn_label"],
+                key=spec["key"],
+                help=spec["help"],
+                on_click=spec["on_click"],
+                args=spec["args"],
+                width="stretch",
+            )
+
+    st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
+
+    # =========================================================================
+    # 2B. INTERACTIVE KPI DRILLDOWN PANELS (Route Separation / Tracking Frames)
+    # =========================================================================
+    active_drilldown = st.session_state.get("overview_drilldown")
+    if active_drilldown == "route_separation":
+        dd_head1, dd_head2 = st.columns([5, 1])
+        with dd_head1:
+            st.markdown(
+                '<div style="font-size: 0.78rem; font-weight: 800; color: #22D3EE; text-transform: uppercase; letter-spacing: 0.12em;">ROUTE SEPARATION SUBCOHORT //</div>'
+                '<div style="font-size: 1.45rem; font-weight: 800; color: #FFFFFF; margin-bottom: 4px;">Route Separation Analysis (N=51 Players)</div>',
+                unsafe_allow_html=True,
+            )
+        with dd_head2:
+            if st.button("✕ Close", key="close_route_sep_dd", width="stretch"):
+                st.session_state["overview_drilldown"] = None
+                st.rerun()
+
+        if play_df.empty:
+            st.warning("Player play dataset (`player_play_features.parquet`) is currently unavailable.")
+        else:
+            sep_plays = play_df[play_df["separation_at_pass_forward"].notna()].copy()
+            if sep_plays.empty:
+                st.info("No route separation observations found in the loaded dataset.")
+            else:
+                render_scientific_banner(
+                    "Route Separation Metric Definitions",
+                    "• <strong>Separation at Pass Forward (yd):</strong> Euclidean distance between the targeted/route-running offensive player and the nearest defender at the instant the forward pass is thrown (<code>separation_at_pass_forward</code>).<br>"
+                    "• <strong>Player Get-Off (s):</strong> Snap-reaction acceleration latency at play start (<code>player_get_off</code>).<br>"
+                    "• <strong>Subcohort Scope:</strong> Computed exclusively across <strong>51 unique offensive skill prospects</strong> (WR, SLOT_WR, TE, RB, FB) over <strong>9,393 verified route plays</strong> in 2023 regular-season games.",
+                )
+
+                player_sep = (
+                    sep_plays.groupby("nfl_id", as_index=False)
+                    .agg(
+                        route_plays=("play_id", "count"),
+                        mean_separation=("separation_at_pass_forward", "mean"),
+                        median_separation=("separation_at_pass_forward", "median"),
+                        p90_separation=("separation_at_pass_forward", lambda s: s.quantile(0.90)),
+                        mean_get_off=("player_get_off", "mean"),
+                        max_route_speed=("play_max_speed", "max"),
+                        primary_alignment=("lined_up_position", lambda s: s.mode().iloc[0] if not s.mode().empty else "N/A"),
+                    )
+                )
+                if not master_df.empty:
+                    player_sep = player_sep.merge(
+                        master_df[["nfl_id", "display_name", "nfl_position", "college_name"]],
+                        on="nfl_id",
+                        how="left",
+                    )
+
+                m1, m2, m3, m4 = st.columns(4)
+                m1.metric("Subcohort Players", f"{len(player_sep)}")
+                m2.metric("Route Observations", f"{len(sep_plays):,}")
+                m3.metric("Mean Separation", f"{sep_plays['separation_at_pass_forward'].mean():.2f} yd")
+                m4.metric("Median Separation", f"{sep_plays['separation_at_pass_forward'].median():.2f} yd")
+
+                pos_opts = ["All Alignments"] + sorted(player_sep["primary_alignment"].dropna().unique().tolist())
+                sel_align = st.selectbox("Filter by Primary Route Alignment", pos_opts, key="route_sep_align_filter")
+                disp_sep = player_sep.copy()
+                if sel_align != "All Alignments":
+                    disp_sep = disp_sep[disp_sep["primary_alignment"] == sel_align]
+                disp_sep = disp_sep.sort_values("mean_separation", ascending=False)
+
+                st.dataframe(
+                    disp_sep[[
+                        "display_name", "nfl_position", "primary_alignment", "college_name",
+                        "route_plays", "mean_separation", "median_separation", "p90_separation",
+                        "mean_get_off", "max_route_speed"
+                    ]].rename(columns={
+                        "display_name": "Player",
+                        "nfl_position": "Pos",
+                        "primary_alignment": "Alignment",
+                        "college_name": "College",
+                        "route_plays": "Route Plays",
+                        "mean_separation": "Mean Sep (yd)",
+                        "median_separation": "Median Sep (yd)",
+                        "p90_separation": "P90 Sep (yd)",
+                        "mean_get_off": "Mean Get-Off (s)",
+                        "max_route_speed": "Max Route Speed (yd/s)",
+                    }).style.format({
+                        "Mean Sep (yd)": "{:.2f}",
+                        "Median Sep (yd)": "{:.2f}",
+                        "P90 Sep (yd)": "{:.2f}",
+                        "Mean Get-Off (s)": "{:.2f}",
+                        "Max Route Speed (yd/s)": "{:.2f}",
+                    }),
+                    width="stretch",
+                    height=320,
+                    hide_index=True,
+                )
+
+    elif active_drilldown == "tracking_frames":
+        dd_head1, dd_head2 = st.columns([5, 1])
+        with dd_head1:
+            st.markdown(
+                '<div style="font-size: 0.78rem; font-weight: 800; color: #8B5CF6; text-transform: uppercase; letter-spacing: 0.12em;">TELEMETRY COVERAGE OVERVIEW //</div>'
+                '<div style="font-size: 1.45rem; font-weight: 800; color: #FFFFFF; margin-bottom: 4px;">2023 NFL Tracking Frame Coverage (3.66M Observations)</div>',
+                unsafe_allow_html=True,
+            )
+        with dd_head2:
+            if st.button("✕ Close", key="close_frames_dd", width="stretch"):
+                st.session_state["overview_drilldown"] = None
+                st.rerun()
+
+        inv_df = load_dataset_inventory()
+        raw_frames_count = 3665443
+        if not inv_df.empty and "filename" in inv_df.columns:
+            gt_row = inv_df[inv_df["filename"] == "game_tracking_2023.csv"]
+            if not gt_row.empty:
+                raw_frames_count = int(gt_row["row_count"].iloc[0])
+
+        render_scientific_banner(
+            "Frame Observations vs. Unique Players",
+            f"• <strong>3.66M ({raw_frames_count:,})</strong> represents total 10 Hz frame-level tracking observations recorded in <code>data/raw/game_tracking_2023.csv</code> — <strong>NOT unique players</strong>.<br>"
+            "• Across the <strong>156 Combine-matched 2023 rookies</strong> in <code>game_tracking_features_2023.parquet</code>, <strong>2,953,890</strong> active movement frames were aggregated into player-level game speed and distance metrics (149 meeting the ≥50 scrimmage snap threshold).",
+        )
+
+        if game_df.empty:
+            st.warning("Game tracking summary dataset (`game_tracking_features_2023.parquet`) is currently unavailable.")
+        else:
+            cov_df = game_df.copy()
+            if not master_df.empty:
+                cov_df = cov_df.merge(
+                    master_df[["nfl_id", "display_name", "nfl_position", "college_name"]],
+                    on="nfl_id",
+                    how="left",
+                )
+
+            t1, t2, t3, t4 = st.columns(4)
+            t1.metric("Raw 2023 Tracking Frames", f"{raw_frames_count:,}")
+            t2.metric("Active Prospect Frames", f"{int(cov_df['active_movement_frames'].sum()):,}")
+            t3.metric("Tracked Prospects", f"{len(cov_df)} (149 ≥50 Snaps)")
+            t4.metric("Median Frames / Player", f"{int(cov_df['active_movement_frames'].median()):,}")
+
+            cov_disp = cov_df.sort_values("active_movement_frames", ascending=False)
+            st.dataframe(
+                cov_disp[[
+                    "display_name", "nfl_position", "college_name",
+                    "active_movement_frames", "verified_scrimmage_snaps", "games_with_snaps",
+                    "total_distance_traveled_yds", "game_speed_p95", "is_eligible_50_snaps"
+                ]].rename(columns={
+                    "display_name": "Player",
+                    "nfl_position": "Pos",
+                    "college_name": "College",
+                    "active_movement_frames": "Active Frames",
+                    "verified_scrimmage_snaps": "Scrimmage Snaps",
+                    "games_with_snaps": "Games",
+                    "total_distance_traveled_yds": "Total Distance (yd)",
+                    "game_speed_p95": "Game P95 Speed (yd/s)",
+                    "is_eligible_50_snaps": "≥50 Snaps",
+                }).style.format({
+                    "Active Frames": "{:,}",
+                    "Scrimmage Snaps": "{:,}",
+                    "Total Distance (yd)": "{:,.1f}",
+                    "Game P95 Speed (yd/s)": "{:.2f}",
+                }),
+                width="stretch",
+                height=320,
+                hide_index=True,
+            )
 
     # =========================================================================
     # 3. MIDDLE ANALYTICAL ROW (Research Performance & Models)
@@ -183,7 +435,7 @@ def render_page():
         with t_toggle_col:
             trend_metric = st.radio("Trend Metric", ["R²", "RMSE"], horizontal=True, label_visibility="collapsed", key="overview_trend_metric")
             
-        st.plotly_chart(plot_cohort_performance_trend(nested_df, trend_metric), use_container_width=True, config={"displayModeBar": False})
+        st.plotly_chart(plot_cohort_performance_trend(nested_df, trend_metric), width="stretch", config={"displayModeBar": False})
 
     with col_model:
         # Card 2: Model Architecture Comparison Table (Design 2 Component)
@@ -224,7 +476,7 @@ def render_page():
     
     with alpha_col1:
         if not alpha_df.empty:
-            st.plotly_chart(plot_athletic_alpha_overview(alpha_df), use_container_width=True, config={"displayModeBar": False})
+            st.plotly_chart(plot_athletic_alpha_overview(alpha_df), width="stretch", config={"displayModeBar": False})
             
     with alpha_col2:
         if not alpha_df.empty:
@@ -285,9 +537,13 @@ def render_page():
             """,
             unsafe_allow_html=True,
         )
-        if st.button("Launch Biomechanical Lab ➔", key="nav_btn_bio", use_container_width=True):
-            st.session_state["nav_selection"] = "Biomechanical Lab"
-            st.rerun()
+        st.button(
+            "Launch Biomechanical Lab ➔",
+            key="nav_btn_bio",
+            width="stretch",
+            on_click=_nav_to_page,
+            args=("Biomechanical Lab",),
+        )
 
     with f_col2:
         st.markdown(
@@ -307,9 +563,13 @@ def render_page():
             """,
             unsafe_allow_html=True,
         )
-        if st.button("Launch Comparison Studio ➔", key="nav_btn_comp", use_container_width=True):
-            st.session_state["nav_selection"] = "Player Comparison"
-            st.rerun()
+        st.button(
+            "Launch Comparison Studio ➔",
+            key="nav_btn_comp",
+            width="stretch",
+            on_click=_nav_to_page,
+            args=("Player Comparison",),
+        )
 
     with f_col3:
         st.markdown(
@@ -329,9 +589,13 @@ def render_page():
             """,
             unsafe_allow_html=True,
         )
-        if st.button("Launch Model Performance ➔", key="nav_btn_model", use_container_width=True):
-            st.session_state["nav_selection"] = "Model Performance"
-            st.rerun()
+        st.button(
+            "Launch Model Performance ➔",
+            key="nav_btn_model",
+            width="stretch",
+            on_click=_nav_to_page,
+            args=("Model Performance",),
+        )
 
     # Scientific Caution & Integrity Banner
     st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)

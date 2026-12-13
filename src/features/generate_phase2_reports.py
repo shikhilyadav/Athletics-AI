@@ -116,11 +116,11 @@ $$\\omega_t = \\frac{|\\Delta \\theta_t|}{\\Delta t} \\quad (\\text{deg/s})$$
 
 Using `game_tracking_2023.csv` and `player_play.csv`:
 * **Player Tracking Cohort**: $156$ rookie prospects active in 2023 regular-season competition.
-* **Eligible Prospects ($\ge 50$ scrimmage snaps)**: **$149$ / $156$ ($95.5\\%$)**.
+* **Eligible Prospects ($\\ge 50$ scrimmage snaps)**: **$149$ / $156$ ($95.5\\%$)**.
 * **$v_{\\text{game, p95}}$**: Mean $= 6.37\\text{ yd/s}$ ($13.03\\text{ mph}$), Max $= 7.85\\text{ yd/s}$ ($16.06\\text{ mph}$).
 * **$v_{\\text{game, p99}}$**: Mean $= 7.43\\text{ yd/s}$ ($15.20\\text{ mph}$), Max $= 9.68\\text{ yd/s}$ ($19.80\\text{ mph}$).
 * **$v_{\\text{game, max}}$**: Mean $= 8.72\\text{ yd/s}$ ($17.84\\text{ mph}$), Max $= 10.74\\text{ yd/s}$ ($21.97\\text{ mph}$).
-* **High-Speed Running Exposure ($s \ge 6.0\\text{ yd/s}$)**: Mean $= 13.2\\%$ of active frames.
+* **High-Speed Running Exposure ($s \\ge 6.0\\text{ yd/s}$)**: Mean $= 13.2\\%$ of active frames.
 """)
     print("Saved feature_engineering_report.md")
 
@@ -202,7 +202,7 @@ The master analytical dataset (`combine_player_master.parquet`) tracks all **$51
 
 ---
 
-## 2. Verified Scrimmage Snap Eligibility ($\ge 50$ Snaps)
+## 2. Verified Scrimmage Snap Eligibility ($\\ge 50$ Snaps)
 
 ### Counting Methodology
 A verified scrimmage snap is defined as any distinct `(game_id, play_id)` in `player_play.csv` where:
@@ -211,7 +211,7 @@ $$\\text{play\\_nullified\\_by\\_penalty} \\neq \\text{'Y'}$$
 ### Eligibility Breakdown for 2023 Rookie Cohort:
 * **Total 2023 Prospects**: $160$
 * **Tracked in 2023 Games**: $156$
-* **Eligible ($\ge 50$ Scrimmage Snaps)**: **$149$ ($95.5\\%$)**
+* **Eligible ($\\ge 50$ Scrimmage Snaps)**: **$149$ ($95.5\\%$)**
 * **Ineligible ($< 50$ Scrimmage Snaps)**: **$7$ ($4.5\\%$)**
   * Average snaps for ineligible group: $14.2$ snaps.
   * *Reason for exclusion*: Small sample sizes in tracking frames cause extreme volatility in $95\\text{th}$ and $99\\text{th}$ percentile game speeds. Filtering them ensures research validity.
